@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://YOUR_CLOUD_RUN_URL/api/:path*"
+      "destination": "https://hermes-backend-317027227057.asia-northeast1.run.app/api/:path*"
     },
     {
       "source": "/(.*)",
