@@ -1,0 +1,92 @@
+/* File: src/components/ui/Button.css */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, opacity 0.15s ease;
+}
+
+.ui-btn:disabled {
+  opacity: 0.52;
+}
+
+.ui-btn--sm {
+  height: 34px;
+  padding: 0 var(--space-3);
+  font-size: 13px;
+}
+
+.ui-btn--md {
+  height: 40px;
+  padding: 0 var(--space-4);
+  font-size: 14px;
+}
+
+.ui-btn--lg {
+  height: 44px;
+  padding: 0 var(--space-5);
+  font-size: 14px;
+}
+
+.ui-btn--pill {
+  border-radius: var(--radius-pill);
+}
+
+.ui-btn--full {
+  width: 100%;
+}
+
+.ui-btn--primary {
+  background-color: var(--ink);
+  color: var(--text-on-solid);
+}
+
+.ui-btn--primary:hover:not(:disabled) {
+  background-color: var(--ink-hover);
+}
+
+.ui-btn--accent {
+  background-color: var(--accent);
+  color: var(--text-on-solid);
+}
+
+.ui-btn--accent:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.ui-btn--secondary {
+  background-color: var(--bg);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.ui-btn--secondary:hover:not(:disabled) {
+  background-color: var(--surface-subtle);
+}
+
+.ui-btn--ghost {
+  background-color: transparent;
+  color: var(--text-secondary);
+}
+
+.ui-btn--ghost:hover:not(:disabled) {
+  background-color: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.ui-btn--danger {
+  background-color: var(--bg);
+  color: var(--semantic-danger);
+  border-color: var(--danger-border);
+}
+
+.ui-btn--danger:hover:not(:disabled) {
+  background-color: var(--danger-surface);
+}

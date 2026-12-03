@@ -1,59 +1,90 @@
-import { useEffect, useState } from 'react'
+// File: src/App.tsx
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { RequireAuth } from "./components/auth/RequireAuth";
+import { RootLayout } from "./components/layout/RootLayout";
+import { AuthProvider } from "./contexts/AuthContext";
+import { UiActionProvider } from "./contexts/UiActionContext";
+import { HomePage } from "./pages/HomePage";
+import { LoginPage } from "./pages/LoginPage";
+import { MyPage } from "./pages/MyPage";
+import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { SignupPage } from "./pages/SignupPage";
 
-// バックエンドから返ってくる User の型定義
-type User = {
-  id: number
-  name: string
-  email: string
-}
-
-function App() {
-  const [users, setUsers] = useState<User[]>([])
-  const [loading, setLoading] = useState<boolean>(true)
-  const [error, setError] = useState<string | null>(null)
-
-  // 環境変数から API のベース URL を取得（なければ localhost:8080）
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
-
-  useEffect(() => {
-    // バックエンドの /users エンドポイントからデータ取得
-    fetch(`${apiUrl}/users`)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`)
-        }
-        return res.json()
-      })
-      .then((data: User[]) => {
-        setUsers(data)
-        setLoading(false)
-      })
-      .catch((err) => {
-        console.error('Fetch error:', err)
-        setError(err.message)
-        setLoading(false)
-      })
-  }, [apiUrl])
-
+export function App() {
   return (
-    <div style={{ padding: '40px', fontFamily: 'sans-serif', maxWidth: '600px', margin: '0 auto' }}>
-      <h1>Hermes Frontend</h1>
-      <h2>📦 Cloud SQL からの取得テスト</h2>
-
-      {loading && <p>データを読み込み中...</p>}
-      {error && <p style={{ color: 'red' }}>エラーが発生しました: {error}</p>}
-
-      {!loading && !error && (
-        <ul>
-          {users.map((user) => (
-            <li key={user.id} style={{ marginBottom: '10px' }}>
-              <strong>{user.name}</strong> ({user.email})
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
+    <BrowserRouter>
+      <AuthProvider>
+        <UiActionProvider>
+          <Routes>
+            <Route element={<RootLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/items" element={<HomePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route
+                path="/mypage"
+                element={
+                  <RequireAuth>
+                    <MyPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/sell"
+                element={
+                  <PlaceholderPage
+                    title="商品の出品"
+                    phaseLabel="準備中の機能"
+                    description="写真のアップロード、サイズ情報の登録、価格設定を行って出品できる画面です。"
+                  />
+                }
+              />
+              <Route
+                path="/negotiations"
+                element={
+                  <PlaceholderPage
+                    title="交渉・メッセージ"
+                    phaseLabel="準備中の機能"
+                    description="出品者・購入者間での価格相談や取引メッセージを一覧で確認できる画面です。"
+                  />
+                }
+              />
+              <Route
+                path="/wishlists"
+                element={
+                  <PlaceholderPage
+                    title="ほしい物リスト"
+                    phaseLabel="準備中の機能"
+                    description="気になる商品や検討中のアイテムをまとめて管理できる画面です。"
+                  />
+                }
+              />
+              <Route
+                path="/agents"
+                element={
+                  <PlaceholderPage
+                    title="自動探索"
+                    phaseLabel="準備中の機能"
+                    description="希望条件を登録して、一致する出品を定期的に見つける設定画面です。"
+                  />
+                }
+              />
+              <Route
+                path="*"
+                element={
+                  <PlaceholderPage
+                    title="ページが見つかりません"
+                    phaseLabel="404"
+                    description="指定されたURLに対応するページは存在しません。"
+                  />
+                }
+              />
+            </Route>
+          </Routes>
+        </UiActionProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;
