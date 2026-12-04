@@ -1,47 +1,28 @@
 // File: src/hooks/useUnreadNotifications.ts
-import { useEffect, useState } from "react";
-import { apiClient, isApiClientError } from "../lib/apiClient";
-import type { ListResponse, NotificationItem } from "../types/api";
+import { useCallback, useEffect, useState } from "react";
+import { isApiClientError } from "../lib/apiClient";
+import { fetchNotifications } from "../lib/phase3Api";
+import type { NotificationItem } from "../types/api";
 
 const POLL_INTERVAL_MS = 20_000;
 
 export function useUnreadNotifications(enabled: boolean) {
   const [unreadItems, setUnreadItems] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
-  useEffect(() => {
-    if (!enabled) {
-      setUnreadItems([]);
-      return;
-    }
-
-    let isMounted = true;
-    let currentController: AbortController | null = null;
-
-    const fetchUnread = async () => {
-      currentController?.abort();
-      const controller = new AbortController();
-      currentController = controller;
-
+  const refreshUnread = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!enabled) {
+        return;
+      }
       try {
-        const response = await apiClient.get<
-          ListResponse<NotificationItem> | NotificationItem[]
-        >("/notifications", { unreadOnly: true }, controller.signal);
-
-        if (!isMounted) {
+        const res = await fetchNotifications(true, signal);
+        if (signal?.aborted) {
           return;
         }
-
-        const items = Array.isArray(response)
-          ? response
-          : Array.isArray(response?.items)
-            ? response.items
-            : [];
-        setUnreadItems(items);
+        setUnreadItems(res.items);
+        setUnreadCount(res.unreadCount);
       } catch (err) {
-        if (!isMounted) {
-          return;
-        }
-        // Phase 3 未実装時の 404 や通信中断・未認証はUIエラーを出さず静かに無視する
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
         }
@@ -52,34 +33,53 @@ export function useUnreadNotifications(enabled: boolean) {
           return;
         }
       }
+    },
+    [enabled],
+  );
+
+  useEffect(() => {
+    if (!enabled) {
+      setUnreadItems([]);
+      setUnreadCount(0);
+      return;
+    }
+
+    let currentController: AbortController | null = null;
+
+    const runFetch = () => {
+      currentController?.abort();
+      const controller = new AbortController();
+      currentController = controller;
+      void refreshUnread(controller.signal);
     };
 
-    void fetchUnread();
+    runFetch();
 
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === "visible") {
-        void fetchUnread();
+        runFetch();
       }
     }, POLL_INTERVAL_MS);
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
-        void fetchUnread();
+        runFetch();
       }
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      isMounted = false;
       currentController?.abort();
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [enabled]);
+  }, [enabled, refreshUnread]);
 
   return {
     unreadItems,
-    unreadCount: unreadItems.length,
+    unreadCount,
+    setUnreadCount,
+    refreshUnread,
   };
 }

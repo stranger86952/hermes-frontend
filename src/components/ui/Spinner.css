@@ -1,0 +1,50 @@
+/* File: src/components/ui/Spinner.css */
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ui-spinner {
+  display: inline-block;
+  border-radius: var(--radius-pill);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-top-color: currentColor;
+  animation: ui-spin 0.72s linear infinite;
+  flex-shrink: 0;
+}
+
+.ui-spinner--sm {
+  width: 14px;
+  height: 14px;
+  border-width: 1.6px;
+}
+
+.ui-spinner--md {
+  width: 20px;
+  height: 20px;
+  border-width: 1.8px;
+}
+
+.ui-spinner--lg {
+  width: 28px;
+  height: 28px;
+  border-width: 2px;
+}
+
+.ui-loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-4);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.ui-loading-state--inline {
+  flex-direction: row;
+  padding: var(--space-4) 0;
+}

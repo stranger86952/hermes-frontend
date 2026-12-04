@@ -1,0 +1,473 @@
+/* File: src/pages/NegotiationsPage.css */
+.negotiations-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.neg-list-pane {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg);
+  overflow: hidden;
+}
+
+.neg-list-pane__head {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.neg-list-pane__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.neg-list-pane__count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.neg-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.neg-thread-row {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background-color: var(--bg);
+  transition: background-color 0.15s ease;
+}
+
+.neg-thread-row:last-child {
+  border-bottom: none;
+}
+
+.neg-thread-row:hover {
+  background-color: var(--surface-subtle);
+}
+
+.neg-thread-row--active {
+  background-color: var(--surface-subtle);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.neg-thread-row__thumb {
+  width: 48px;
+  height: 60px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background-color: var(--surface-subtle);
+  box-shadow: inset 0 0 0 1px var(--border-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.neg-thread-row__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.neg-thread-row__body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.neg-thread-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.neg-thread-row__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.neg-status-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.neg-status-badge--agreed {
+  background-color: var(--success-surface);
+  color: var(--semantic-success);
+}
+
+.neg-thread-row__item {
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.neg-thread-row__preview {
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.neg-list-empty {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* チャットペイン */
+.neg-chat-pane {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  min-height: 580px;
+  max-height: calc(100vh - 148px);
+  overflow: hidden;
+}
+
+.neg-chat-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.neg-chat-mobile-back {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.neg-chat-head {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.neg-chat-head__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.neg-chat-head__thumb {
+  width: 44px;
+  height: 55px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background-color: var(--surface-subtle);
+  box-shadow: inset 0 0 0 1px var(--border-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.neg-chat-head__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.neg-chat-head__title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.neg-chat-head__title:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.neg-chat-head__meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.neg-agreed-banner {
+  padding: var(--space-3) var(--space-5);
+  background-color: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.neg-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.neg-msg {
+  max-width: 78%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.neg-msg--mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.neg-msg--theirs {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.neg-msg__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.neg-msg__agent-tag {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.neg-msg__bubble {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.neg-msg--mine .neg-msg__bubble {
+  background-color: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.neg-msg--theirs .neg-msg__bubble {
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.neg-offer-card {
+  width: 100%;
+  min-width: 240px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.neg-offer-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.neg-offer-card__label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.neg-offer-card__price {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.neg-offer-card__status {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.neg-offer-card__status--accepted {
+  color: var(--semantic-success);
+}
+
+.neg-offer-card__status--rejected {
+  color: var(--text-muted);
+}
+
+.neg-offer-card__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.neg-offer-card__actions > button {
+  flex: 1;
+}
+
+/* 送信フォーム */
+.neg-composer {
+  border-top: 1px solid var(--border);
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.neg-composer__offer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.neg-composer__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.neg-composer__toggle input {
+  accent-color: var(--ink);
+}
+
+.neg-composer__price-input {
+  width: 150px;
+  height: 34px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg);
+  font-size: 13px;
+}
+
+.neg-composer__price-input:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.neg-composer__price-warn {
+  font-size: 12px;
+  color: var(--semantic-warning);
+  line-height: 1.45;
+}
+
+.neg-composer__input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.neg-composer__textarea {
+  flex: 1;
+  min-height: 42px;
+  max-height: 120px;
+  padding: 9px var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.neg-composer__textarea:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.neg-composer__closed {
+  padding: var(--space-4);
+  border-top: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 900px) {
+  .negotiations-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .negotiations-layout--has-thread .neg-list-pane {
+    display: none;
+  }
+
+  .negotiations-layout--no-thread .neg-chat-pane {
+    display: none;
+  }
+
+  .neg-chat-mobile-back {
+    display: inline-flex;
+  }
+
+  .neg-chat-pane {
+    min-height: 520px;
+    max-height: calc(100vh - 120px);
+  }
+}

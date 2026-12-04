@@ -101,6 +101,326 @@ export interface UploadImageResponse {
   heightPx: number;
 }
 
+/* Phase 2: 商品・取引・評価 */
+
+export type ItemVisibility = "draft" | "public" | "private" | "deleted";
+export type SaleStatus = "on_sale" | "reserved" | "sold";
+export type ItemCondition = "new" | "like_new" | "good" | "fair" | "poor";
+
+export interface ItemImage {
+  id: string;
+  itemId?: string;
+  imageUrl: string;
+  displayOrder: number;
+  widthPx: number | null;
+  heightPx: number | null;
+  objectBbox?: Record<string, unknown> | null;
+}
+
+export interface ItemImageInput {
+  imageUrl: string;
+  displayOrder: number;
+  widthPx?: number | null;
+  heightPx?: number | null;
+}
+
+export interface ItemSummary {
+  id: string;
+  sellerId?: string;
+  categoryId?: number;
+  categoryName?: string | null;
+  title: string;
+  itemCondition?: string;
+  basePrice: number;
+  salePrice: number | null;
+  saleStartsAt?: string | null;
+  saleEndsAt?: string | null;
+  visibility?: ItemVisibility;
+  saleStatus: SaleStatus;
+  widthMm?: number | null;
+  depthMm?: number | null;
+  heightMm?: number | null;
+  weightG?: number | null;
+  sizeLabel?: string | null;
+  likeCount?: number;
+  thumbnailUrl: string | null;
+  images?: ItemImage[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ItemDetail extends ItemSummary {
+  sellerId: string;
+  categoryId: number;
+  description: string;
+  itemCondition: string;
+  costPrice?: number | null;
+  visibility: ItemVisibility;
+  sizeSource?: string | null;
+  likeCount: number;
+  isLiked: boolean;
+  isWishlisted: boolean;
+  images: ItemImage[];
+  seller?: PublicUser | null;
+}
+
+export interface ItemsQueryParams {
+  q?: string;
+  categoryId?: string | number;
+  minPrice?: string | number;
+  maxPrice?: string | number;
+  saleStatus?: string;
+  sellerId?: string;
+  sort?: string;
+  cursor?: string;
+}
+
+export interface CreateItemRequest {
+  title: string;
+  description: string;
+  categoryId: number;
+  itemCondition: string;
+  basePrice: number;
+  visibility: Exclude<ItemVisibility, "deleted">;
+  widthMm?: number | null;
+  depthMm?: number | null;
+  heightMm?: number | null;
+  weightG?: number | null;
+  sizeLabel?: string | null;
+  images: ItemImageInput[];
+}
+
+export interface UpdateItemRequest {
+  title?: string;
+  description?: string;
+  categoryId?: number;
+  itemCondition?: string;
+  basePrice?: number;
+  visibility?: Exclude<ItemVisibility, "deleted">;
+  widthMm?: number | null;
+  depthMm?: number | null;
+  heightMm?: number | null;
+  weightG?: number | null;
+  sizeLabel?: string | null;
+  images?: ItemImageInput[];
+}
+
+export type PaymentMethod = "wallet_balance" | "mock_card";
+export type ShippingStatus =
+  | "pending_shipment"
+  | "shipped"
+  | "delivered"
+  | "completed"
+  | "cancelled";
+
+export interface ShippingAddressSnapshot {
+  postalCode?: string | null;
+  address?: string | null;
+  recipientName?: string | null;
+}
+
+export interface CreateOrderRequest {
+  itemId: string;
+  paymentMethod: PaymentMethod;
+  pointsToUse: number;
+  shippingAddressSnapshot?: ShippingAddressSnapshot;
+  negotiationThreadId?: string;
+  eventId?: string;
+}
+
+export interface OrderSummary {
+  id: string;
+  itemId: string;
+  itemTitle?: string;
+  itemThumbnailUrl?: string | null;
+  buyerId: string;
+  sellerId: string;
+  paymentMethod: PaymentMethod;
+  itemPrice: number;
+  discountAmount: number;
+  pointsUsed: number;
+  totalPaidAmount: number;
+  platformFeeRate: number;
+  platformFeeAmount: number;
+  sellerPayoutAmount: number;
+  shippingStatus: ShippingStatus;
+  shippingAddressSnapshot: ShippingAddressSnapshot | null;
+  purchasedBy?: string;
+  shippedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  item?: Partial<ItemSummary> | null;
+}
+
+export interface Review {
+  id: string;
+  orderId: string;
+  reviewerId: string;
+  revieweeId: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface OrderDetail extends OrderSummary {
+  buyer?: PublicUser | null;
+  seller?: PublicUser | null;
+  reviews?: Review[];
+  hasReviewed?: boolean;
+}
+
+export interface UpdateOrderStatusRequest {
+  status: "shipped" | "completed" | "cancelled";
+}
+
+export interface CreateReviewRequest {
+  rating: number;
+  comment?: string;
+}
+
+/* Phase 3: 公開コメント・いいね・ウィッシュリスト・二者間交渉・通知 */
+
+export interface LikeResponse {
+  itemId: string;
+  likeCount: number;
+  isLiked: boolean;
+}
+
+export interface ItemCommentUser {
+  id: string;
+  displayName: string;
+  avatarUrl?: string | null;
+}
+
+export interface ItemComment {
+  id: string;
+  itemId: string;
+  userId: string;
+  user?: ItemCommentUser | null;
+  displayName?: string;
+  body: string;
+  isDeleted?: boolean;
+  createdAt: string;
+}
+
+export interface CreateCommentRequest {
+  body: string;
+}
+
+export interface WishlistItem {
+  id: string;
+  itemId: string;
+  addedBy: "user" | "agent" | string;
+  agentTaskId: string | null;
+  note: string | null;
+  createdAt: string;
+  item: ItemSummary;
+}
+
+export interface WishlistListResponse {
+  items: WishlistItem[];
+}
+
+export interface AddWishlistRequest {
+  itemId: string;
+  note?: string;
+}
+
+export type NegotiationThreadStatus =
+  | "open"
+  | "agreed"
+  | "closed"
+  | "cancelled"
+  | string;
+
+export type NegotiationOfferStatus =
+  | "none"
+  | "pending"
+  | "accepted"
+  | "rejected"
+  | null;
+
+export type OfferDecision = "accepted" | "rejected";
+
+export interface NegotiationItemRef {
+  id: string;
+  title: string;
+  thumbnailUrl: string | null;
+  basePrice: number;
+  salePrice?: number | null;
+  saleStatus: SaleStatus;
+}
+
+export interface NegotiationUserRef {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface NegotiationMessage {
+  id: string;
+  threadId: string;
+  senderId: string;
+  senderType: "user" | "agent" | string;
+  body: string;
+  proposedPrice: number | null;
+  offerStatus: NegotiationOfferStatus;
+  createdAt: string;
+}
+
+export interface NegotiationThreadSummary {
+  id: string;
+  itemId: string;
+  buyerId: string;
+  sellerId: string;
+  agreedPrice: number | null;
+  status: NegotiationThreadStatus;
+  item: NegotiationItemRef;
+  counterparty: NegotiationUserRef;
+  latestMessage: NegotiationMessage | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface NegotiationThreadListResponse {
+  items: NegotiationThreadSummary[];
+}
+
+export interface NegotiationThreadDetail {
+  id: string;
+  itemId: string;
+  buyerId: string;
+  sellerId: string;
+  agreedPrice: number | null;
+  status: NegotiationThreadStatus;
+  item: NegotiationItemRef;
+  buyer?: NegotiationUserRef | null;
+  seller?: NegotiationUserRef | null;
+  counterparty?: NegotiationUserRef | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface NegotiationMessagesResponse {
+  thread: NegotiationThreadDetail;
+  items: NegotiationMessage[];
+}
+
+export interface SendNegotiationMessageRequest {
+  body: string;
+  proposedPrice?: number;
+}
+
+export interface RespondOfferRequest {
+  decision: OfferDecision;
+}
+
+export interface RespondOfferResponse {
+  thread: NegotiationThreadDetail;
+  message: NegotiationMessage;
+}
+
 export interface NotificationItem {
   id: string;
   userId: string;
@@ -112,16 +432,18 @@ export interface NotificationItem {
   createdAt: string;
 }
 
-export interface ItemSummary {
-  id: string;
-  title: string;
-  basePrice: number;
-  salePrice: number | null;
-  saleStatus: "on_sale" | "reserved" | "sold";
-  thumbnailUrl: string | null;
-  itemCondition?: string;
-  sizeLabel?: string | null;
+export interface NotificationListResponse {
+  items: NotificationItem[];
+  unreadCount: number;
 }
+
+export interface MarkNotificationReadResponse {
+  ok: boolean;
+  notification: NotificationItem;
+  unreadCount: number;
+}
+
+/* AI単一窓口 & UIアクション */
 
 export type UiActionExecutionMode = "auto" | "confirm";
 

@@ -21,20 +21,71 @@
   color: var(--text-primary);
 }
 
-.home-heading__meta {
+.home-heading__count {
   font-size: 13px;
   color: var(--text-muted);
 }
 
-.home-filters {
+.home-filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  padding-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border);
+}
+
+.home-select {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.home-select:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.home-price-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg);
+}
+
+.home-price-input {
+  width: 74px;
+  border: none;
+  background-color: transparent;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.home-price-input::placeholder {
+  color: var(--text-muted);
+}
+
+.home-price-input:focus {
+  outline: none;
+}
+
+.home-price-sep {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .filter-chip {
-  height: 34px;
+  height: 36px;
   padding: 0 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
@@ -60,36 +111,7 @@
   background-color: var(--ink-hover);
 }
 
-.home-categories {
-  margin-bottom: var(--space-6);
-  padding-bottom: var(--space-5);
-  border-bottom: 1px solid var(--border);
-}
-
-.home-categories__label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted);
-  margin-bottom: var(--space-2);
-}
-
-.home-categories__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.home-categories__status {
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.home-categories__error {
-  font-size: 13px;
-  color: var(--semantic-danger);
-}
-
-.home-query-summary {
+.home-active-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -98,27 +120,34 @@
   padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-6);
   background-color: var(--surface-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font-size: 13px;
   color: var(--text-secondary);
 }
 
-.home-query-summary__tags {
+.home-error {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--danger-border);
+  background-color: var(--danger-surface);
+  color: var(--semantic-danger);
+  font-size: 13px;
+  margin-bottom: var(--space-6);
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 20px;
+}
+
+.home-pagination {
+  margin-top: var(--space-8);
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  justify-content: center;
 }
 
-.home-query-tag {
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  background-color: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--text-primary);
-  font-size: 12px;
-}
-
-.home-catalog-placeholder {
+.home-empty {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-12) var(--space-6);
@@ -126,23 +155,34 @@
   background-color: var(--bg);
 }
 
-.home-catalog-placeholder__title {
+.home-empty__title {
   font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
   margin-bottom: var(--space-2);
 }
 
-.home-catalog-placeholder__desc {
-  font-size: 14px;
+.home-empty__desc {
+  font-size: 13px;
   color: var(--text-secondary);
-  max-width: 480px;
-  margin: 0 auto var(--space-5);
+  margin-bottom: var(--space-5);
 }
 
-.home-catalog-placeholder__actions {
+.home-empty__actions {
   display: flex;
   justify-content: center;
-  flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+@media (max-width: 1024px) {
+  .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 14px;
+  }
 }

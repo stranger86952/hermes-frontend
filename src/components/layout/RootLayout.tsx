@@ -1,5 +1,5 @@
 // File: src/components/layout/RootLayout.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Link,
@@ -11,12 +11,18 @@ import {
 import { useAuth } from "../../contexts/AuthContext";
 import { useUiActions } from "../../contexts/UiActionContext";
 import { useUnreadNotifications } from "../../hooks/useUnreadNotifications";
+import { isApiClientError } from "../../lib/apiClient";
+import { formatDateTime } from "../../lib/formatters";
+import { fetchNotifications, markNotificationRead } from "../../lib/phase3Api";
+import type { NotificationItem } from "../../types/api";
 import {
   ArrowRightIcon,
   BellIcon,
+  LogOutIcon,
   MessageIcon,
   SearchIcon,
 } from "../ui/Icons";
+import { LoadingState } from "../ui/Spinner";
 import { ToastViewport } from "../ui/Toast";
 import { AssistantSheet } from "./AssistantSheet";
 import "./RootLayout.css";
@@ -27,7 +33,7 @@ function getInitial(displayName: string, email: string): string {
 }
 
 export function RootLayout() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, logout } = useAuth();
   const {
     toasts,
     dismissToast,
@@ -36,11 +42,22 @@ export function RootLayout() {
     toggleAssistant,
     showToast,
   } = useUiActions();
-  const { unreadCount } = useUnreadNotifications(Boolean(user));
+  const { unreadCount, setUnreadCount, refreshUnread } = useUnreadNotifications(
+    Boolean(user),
+  );
 
   const location = useLocation();
   const navigate = useNavigate();
   const [searchInput, setSearchInput] = useState("");
+  const [openMenu, setOpenMenu] = useState<"account" | "notifications" | null>(
+    null,
+  );
+  const [allNotifications, setAllNotifications] = useState<NotificationItem[]>(
+    [],
+  );
+  const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
+  const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
+  const actionsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (location.pathname === "/" || location.pathname === "/items") {
@@ -48,6 +65,67 @@ export function RootLayout() {
       setSearchInput(params.get("q") ?? "");
     }
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    setOpenMenu(null);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!openMenu) {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        actionsRef.current &&
+        !actionsRef.current.contains(event.target as Node)
+      ) {
+        setOpenMenu(null);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenMenu(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenu]);
+
+  useEffect(() => {
+    if (openMenu !== "notifications" || !user) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const loadAll = async () => {
+      setIsLoadingNotifications(true);
+      try {
+        const res = await fetchNotifications(false, controller.signal);
+        if (!controller.signal.aborted) {
+          setAllNotifications(res.items);
+          setUnreadCount(res.unreadCount);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setAllNotifications([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingNotifications(false);
+        }
+      }
+    };
+
+    void loadAll();
+    return () => controller.abort();
+  }, [openMenu, user, setUnreadCount]);
 
   const handleOmniSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,15 +143,58 @@ export function RootLayout() {
     }
 
     const queryString = params.toString();
-    const targetBase = location.pathname === "/items" ? "/items" : "/";
-    navigate(queryString ? `${targetBase}?${queryString}` : targetBase);
+    navigate(queryString ? `/items?${queryString}` : "/items");
   };
 
-  const handleNotificationClick = () => {
-    if (unreadCount > 0) {
-      showToast(`未読の通知が${unreadCount}件あります。`);
-    } else {
-      showToast("新しい通知はありません。");
+  const handleLogout = async () => {
+    setOpenMenu(null);
+    try {
+      await logout();
+      showToast("ログアウトしました。");
+      navigate("/", { replace: true });
+    } catch (err) {
+      showToast(
+        isApiClientError(err) ? err.message : "ログアウトに失敗しました。",
+        "danger",
+      );
+    }
+  };
+
+  const handleNotificationSelect = async (item: NotificationItem) => {
+    setOpenMenu(null);
+    if (!item.isRead) {
+      try {
+        const res = await markNotificationRead(item.id);
+        setAllNotifications((prev) =>
+          prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)),
+        );
+        setUnreadCount(res.unreadCount);
+      } catch {
+        // 既読化に失敗しても該当画面への遷移自体は継続する
+      }
+    }
+    if (item.linkUrl && item.linkUrl.startsWith("/")) {
+      navigate(item.linkUrl);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    const targets = allNotifications.filter((n) => !n.isRead);
+    if (targets.length === 0 || isMarkingAllRead) {
+      return;
+    }
+
+    // Backend は単体既読 PATCH /api/v1/notifications/:id/read のみ実装済みのため並列実行で全既読化
+    setIsMarkingAllRead(true);
+    try {
+      await Promise.allSettled(
+        targets.map((item) => markNotificationRead(item.id)),
+      );
+      setAllNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+      await refreshUnread();
+    } finally {
+      setIsMarkingAllRead(false);
     }
   };
 
@@ -123,57 +244,225 @@ export function RootLayout() {
             </button>
           </form>
 
-          <div className="app-header__actions">
-            <nav className="app-nav" aria-label="メインナビゲーション">
-              <NavLink to="/negotiations" className={navLinkClass}>
-                交渉
-              </NavLink>
-              <NavLink to="/wishlists" className={navLinkClass}>
-                ほしい物
-              </NavLink>
-              <NavLink to="/agents" className={navLinkClass}>
-                自動探索
-              </NavLink>
-            </nav>
-
-            <Link to="/sell" className="app-sell-link">
-              出品する
-            </Link>
-
+          <div className="app-header__actions" ref={actionsRef}>
             {isLoading ? (
               <span className="app-avatar-skeleton" aria-hidden="true" />
             ) : user ? (
               <>
-                <button
-                  type="button"
-                  className="app-icon-btn"
-                  onClick={handleNotificationClick}
-                  aria-label={
-                    unreadCount > 0
-                      ? `未読通知 ${unreadCount}件`
-                      : "通知を確認"
-                  }
-                >
-                  <BellIcon size={17} />
-                  {unreadCount > 0 ? (
-                    <span className="app-icon-btn__dot" aria-hidden="true" />
+                <nav className="app-nav" aria-label="メインナビゲーション">
+                  <NavLink to="/negotiations" className={navLinkClass}>
+                    交渉
+                  </NavLink>
+                  <NavLink to="/wishlists" className={navLinkClass}>
+                    ほしい物
+                  </NavLink>
+                  <NavLink to="/agents" className={navLinkClass}>
+                    自動探索
+                  </NavLink>
+                </nav>
+
+                <span className="app-header__sep" aria-hidden="true" />
+
+                <div className="app-menu-anchor">
+                  <button
+                    type="button"
+                    className="app-icon-btn"
+                    aria-haspopup="menu"
+                    aria-expanded={openMenu === "notifications"}
+                    onClick={() =>
+                      setOpenMenu((prev) =>
+                        prev === "notifications" ? null : "notifications",
+                      )
+                    }
+                    aria-label={
+                      unreadCount > 0
+                        ? `未読通知 ${unreadCount}件`
+                        : "通知を確認"
+                    }
+                  >
+                    <BellIcon size={17} />
+                    {unreadCount > 0 ? (
+                      <span className="app-icon-btn__dot" aria-hidden="true" />
+                    ) : null}
+                  </button>
+
+                  {openMenu === "notifications" ? (
+                    <div
+                      className="header-dropdown header-dropdown--wide"
+                      role="menu"
+                      aria-label="通知一覧"
+                    >
+                      <div className="header-notif__head">
+                        <span className="tabular-nums">
+                          通知{unreadCount > 0 ? `（未読 ${unreadCount}件）` : ""}
+                        </span>
+                        {unreadCount > 0 ? (
+                          <button
+                            type="button"
+                            className="header-notif__read-all"
+                            disabled={isMarkingAllRead}
+                            onClick={() => void handleMarkAllRead()}
+                          >
+                            {isMarkingAllRead ? "更新中..." : "すべて既読にする"}
+                          </button>
+                        ) : null}
+                      </div>
+
+                      {isLoadingNotifications ? (
+                        <LoadingState message="通知を読み込んでいます..." inline />
+                      ) : allNotifications.length === 0 ? (
+                        <div className="header-notif__empty">
+                          通知はまだありません。
+                        </div>
+                      ) : (
+                        <div className="header-notif__list">
+                          {allNotifications.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              className={`header-notif__item ${
+                                item.isRead ? "" : "header-notif__item--unread"
+                              }`.trim()}
+                              role="menuitem"
+                              onClick={() => void handleNotificationSelect(item)}
+                            >
+                              <div className="header-notif__row">
+                                <span className="header-notif__title-wrap">
+                                  {!item.isRead ? (
+                                    <span
+                                      className="header-notif__unread-dot"
+                                      aria-hidden="true"
+                                    />
+                                  ) : null}
+                                  <span className="header-notif__title">
+                                    {item.title}
+                                  </span>
+                                </span>
+                                <span className="header-notif__time tabular-nums">
+                                  {formatDateTime(item.createdAt)}
+                                </span>
+                              </div>
+                              <span className="header-notif__body">
+                                {item.body}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   ) : null}
-                </button>
-                <Link
-                  to="/mypage"
-                  className="app-avatar-link"
-                  aria-label="マイページ"
-                  title={user.displayName}
-                >
-                  {user.avatarUrl ? (
-                    <img
-                      src={user.avatarUrl}
-                      alt={user.displayName}
-                      className="app-avatar-link__img"
-                    />
-                  ) : (
-                    <span>{getInitial(user.displayName, user.email)}</span>
-                  )}
+                </div>
+
+                <div className="app-menu-anchor">
+                  <button
+                    type="button"
+                    className="app-avatar-btn"
+                    aria-haspopup="menu"
+                    aria-expanded={openMenu === "account"}
+                    aria-label="アカウントメニュー"
+                    title={user.displayName}
+                    onClick={() =>
+                      setOpenMenu((prev) =>
+                        prev === "account" ? null : "account",
+                      )
+                    }
+                  >
+                    {user.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={user.displayName}
+                        className="app-avatar-btn__img"
+                      />
+                    ) : (
+                      <span>{getInitial(user.displayName, user.email)}</span>
+                    )}
+                  </button>
+
+                  {openMenu === "account" ? (
+                    <div
+                      className="header-dropdown"
+                      role="menu"
+                      aria-label="アカウントメニュー"
+                    >
+                      <div className="header-dropdown__profile">
+                        <div className="header-dropdown__name">
+                          {user.displayName}
+                        </div>
+                        <div className="header-dropdown__email">
+                          {user.email}
+                        </div>
+                      </div>
+
+                      <Link
+                        to="/mypage"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        マイページ
+                      </Link>
+                      <Link
+                        to="/items?sellerId=me"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        出品管理
+                      </Link>
+                      <Link
+                        to="/orders"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        取引履歴
+                      </Link>
+                      <Link
+                        to="/settings"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        設定
+                      </Link>
+
+                      <div className="header-dropdown__mobile-group">
+                        <div className="header-dropdown__divider" />
+                        <Link
+                          to="/negotiations"
+                          className="header-dropdown__item"
+                          role="menuitem"
+                        >
+                          交渉
+                        </Link>
+                        <Link
+                          to="/wishlists"
+                          className="header-dropdown__item"
+                          role="menuitem"
+                        >
+                          ほしい物
+                        </Link>
+                        <Link
+                          to="/agents"
+                          className="header-dropdown__item"
+                          role="menuitem"
+                        >
+                          自動探索
+                        </Link>
+                      </div>
+
+                      <div className="header-dropdown__divider" />
+                      <button
+                        type="button"
+                        className="header-dropdown__item header-dropdown__item--danger"
+                        role="menuitem"
+                        onClick={() => void handleLogout()}
+                      >
+                        <span>ログアウト</span>
+                        <LogOutIcon size={14} />
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
+                <Link to="/sell" className="app-sell-link">
+                  出品する
                 </Link>
               </>
             ) : (
@@ -181,7 +470,7 @@ export function RootLayout() {
                 <Link to="/login" className="app-nav__link">
                   ログイン
                 </Link>
-                <Link to="/signup" className="app-nav__link">
+                <Link to="/signup" className="app-signup-link">
                   新規登録
                 </Link>
               </>

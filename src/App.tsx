@@ -4,11 +4,19 @@ import { RequireAuth } from "./components/auth/RequireAuth";
 import { RootLayout } from "./components/layout/RootLayout";
 import { AuthProvider } from "./contexts/AuthContext";
 import { UiActionProvider } from "./contexts/UiActionContext";
+import { CheckoutPage } from "./pages/CheckoutPage";
 import { HomePage } from "./pages/HomePage";
+import { ItemDetailPage } from "./pages/ItemDetailPage";
+import { ItemFormPage } from "./pages/ItemFormPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MyPage } from "./pages/MyPage";
+import { NegotiationsPage } from "./pages/NegotiationsPage";
+import { OrderDetailPage } from "./pages/OrderDetailPage";
+import { OrdersPage } from "./pages/OrdersPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { SignupPage } from "./pages/SignupPage";
+import { WishlistsPage } from "./pages/WishlistsPage";
 
 export function App() {
   return (
@@ -19,6 +27,71 @@ export function App() {
             <Route element={<RootLayout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/items" element={<HomePage />} />
+              <Route path="/items/:itemId" element={<ItemDetailPage />} />
+              <Route
+                path="/sell"
+                element={
+                  <RequireAuth>
+                    <ItemFormPage mode="create" />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/items/:itemId/edit"
+                element={
+                  <RequireAuth>
+                    <ItemFormPage mode="edit" />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/items/:itemId/checkout"
+                element={
+                  <RequireAuth>
+                    <CheckoutPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/orders"
+                element={
+                  <RequireAuth>
+                    <OrdersPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/orders/:orderId"
+                element={
+                  <RequireAuth>
+                    <OrderDetailPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/negotiations"
+                element={
+                  <RequireAuth>
+                    <NegotiationsPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/negotiations/:threadId"
+                element={
+                  <RequireAuth>
+                    <NegotiationsPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/wishlists"
+                element={
+                  <RequireAuth>
+                    <WishlistsPage />
+                  </RequireAuth>
+                }
+              />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route
@@ -30,33 +103,11 @@ export function App() {
                 }
               />
               <Route
-                path="/sell"
+                path="/settings"
                 element={
-                  <PlaceholderPage
-                    title="商品の出品"
-                    phaseLabel="準備中の機能"
-                    description="写真のアップロード、サイズ情報の登録、価格設定を行って出品できる画面です。"
-                  />
-                }
-              />
-              <Route
-                path="/negotiations"
-                element={
-                  <PlaceholderPage
-                    title="交渉・メッセージ"
-                    phaseLabel="準備中の機能"
-                    description="出品者・購入者間での価格相談や取引メッセージを一覧で確認できる画面です。"
-                  />
-                }
-              />
-              <Route
-                path="/wishlists"
-                element={
-                  <PlaceholderPage
-                    title="ほしい物リスト"
-                    phaseLabel="準備中の機能"
-                    description="気になる商品や検討中のアイテムをまとめて管理できる画面です。"
-                  />
+                  <RequireAuth>
+                    <SettingsPage />
+                  </RequireAuth>
                 }
               />
               <Route

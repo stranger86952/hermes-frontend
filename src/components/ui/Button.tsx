@@ -1,5 +1,6 @@
 // File: src/components/ui/Button.tsx
 import type { ButtonHTMLAttributes } from "react";
+import { Spinner } from "./Spinner";
 import "./Button.css";
 
 export type ButtonVariant =
@@ -17,6 +18,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   pill?: boolean;
   fullWidth?: boolean;
   isLoading?: boolean;
+  loadingLabel?: string;
 }
 
 export function Button({
@@ -25,6 +27,7 @@ export function Button({
   pill = false,
   fullWidth = false,
   isLoading = false,
+  loadingLabel,
   disabled,
   className = "",
   type = "button",
@@ -50,7 +53,14 @@ export function Button({
       aria-busy={isLoading || undefined}
       {...props}
     >
-      {isLoading ? "処理中..." : children}
+      {isLoading ? (
+        <>
+          <Spinner size="sm" label="処理中" />
+          <span>{loadingLabel ?? children}</span>
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }

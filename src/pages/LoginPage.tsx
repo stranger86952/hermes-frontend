@@ -76,6 +76,7 @@ export function LoginPage() {
             type="email"
             name="email"
             autoComplete="email"
+            hideRequiredLabel
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
@@ -87,6 +88,7 @@ export function LoginPage() {
             type="password"
             name="password"
             autoComplete="current-password"
+            hideRequiredLabel
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required

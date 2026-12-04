@@ -6,6 +6,7 @@ import "./Input.css";
 interface FieldBaseProps {
   label?: string;
   optionalLabel?: string;
+  hideRequiredLabel?: boolean;
   hint?: string;
   error?: string;
   tabularNums?: boolean;
@@ -17,9 +18,11 @@ export type InputProps = FieldBaseProps &
 export function Input({
   label,
   optionalLabel,
+  hideRequiredLabel = false,
   hint,
   error,
   tabularNums = false,
+  required,
   id,
   className = "",
   ...props
@@ -40,14 +43,17 @@ export function Input({
     <div className="ui-field">
       {label ? (
         <label className="ui-field__label" htmlFor={fieldId}>
-          {label}
-          {optionalLabel ? (
+          <span>{label}</span>
+          {required && !hideRequiredLabel ? (
+            <span className="ui-field__required">必須</span>
+          ) : optionalLabel ? (
             <span className="ui-field__optional">{optionalLabel}</span>
           ) : null}
         </label>
       ) : null}
       <input
         id={fieldId}
+        required={required}
         className={controlClasses}
         aria-invalid={error ? true : undefined}
         {...props}
@@ -69,9 +75,11 @@ export type TextareaProps = FieldBaseProps &
 export function Textarea({
   label,
   optionalLabel,
+  hideRequiredLabel = false,
   hint,
   error,
   tabularNums = false,
+  required,
   id,
   className = "",
   ...props
@@ -93,14 +101,17 @@ export function Textarea({
     <div className="ui-field">
       {label ? (
         <label className="ui-field__label" htmlFor={fieldId}>
-          {label}
-          {optionalLabel ? (
+          <span>{label}</span>
+          {required && !hideRequiredLabel ? (
+            <span className="ui-field__required">必須</span>
+          ) : optionalLabel ? (
             <span className="ui-field__optional">{optionalLabel}</span>
           ) : null}
         </label>
       ) : null}
       <textarea
         id={fieldId}
+        required={required}
         className={controlClasses}
         aria-invalid={error ? true : undefined}
         {...props}
