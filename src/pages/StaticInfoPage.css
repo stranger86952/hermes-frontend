@@ -1,0 +1,96 @@
+/* File: src/pages/StaticInfoPage.css */
+.static-page {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.static-page__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  width: fit-content;
+}
+
+.static-page__back:hover {
+  color: var(--text-primary);
+}
+
+.static-page__head {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.static-page__title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.static-page__updated {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.static-page__sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.static-card {
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.static-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.static-card__body {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.static-dl {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  row-gap: var(--space-3);
+  column-gap: var(--space-4);
+  font-size: 13px;
+}
+
+.static-dl dt {
+  color: var(--text-muted);
+}
+
+.static-dl dd {
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .static-dl {
+    grid-template-columns: 1fr;
+    row-gap: var(--space-1);
+  }
+
+  .static-dl dd {
+    margin-bottom: var(--space-3);
+  }
+}

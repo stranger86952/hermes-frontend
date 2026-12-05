@@ -26,6 +26,7 @@ import {
 } from "../ui/Icons";
 import { LoadingState } from "../ui/Spinner";
 import { ToastViewport } from "../ui/Toast";
+import { AppFooter } from "./AppFooter";
 import { AssistantSheet } from "./AssistantSheet";
 import "./RootLayout.css";
 
@@ -252,7 +253,9 @@ export function RootLayout() {
                   : "アシスタントを開閉"
               }
             >
-              <MessageIcon size={14} />
+              <span className="omni-bar__assistant-icon">
+                <MessageIcon size={14} />
+              </span>
               <span className="omni-bar__assistant-label">相談</span>
             </button>
             <button
@@ -540,6 +543,8 @@ export function RootLayout() {
 
         <Outlet />
       </main>
+
+      <AppFooter />
 
       <AssistantSheet />
       <SizeCompareModal

@@ -131,6 +131,7 @@ export function MyPage() {
             <Button
               variant="ghost"
               size="sm"
+              className="mypage-logout-btn"
               onClick={() => setIsLogoutModalOpen(true)}
             >
               <LogOutIcon size={14} />
@@ -239,7 +240,7 @@ export function MyPage() {
           <div className="mypage-items-empty">
             <span>まだ出品している商品はありません。</span>
             <Link to="/sell">
-              <Button variant="primary" size="sm">
+              <Button variant="accent" size="sm">
                 商品を出品する
               </Button>
             </Link>

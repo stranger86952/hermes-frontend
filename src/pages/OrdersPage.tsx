@@ -13,6 +13,7 @@ import {
 import { fetchOrders } from "../lib/phase2Api";
 import type { OrderSummary } from "../types/api";
 import "./OrdersPage.css";
+import "./OrderAgentBadge.css";
 
 export function OrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -129,7 +130,9 @@ export function OrdersPage() {
           <div className="orders-list">
             {orders.map((order) => {
               const title =
-                order.itemTitle ?? order.item?.title ?? `商品 (${order.itemId.slice(0, 8)})`;
+                order.itemTitle ??
+                order.item?.title ??
+                `商品 (${order.itemId.slice(0, 8)})`;
               const thumb =
                 order.itemThumbnailUrl ?? order.item?.thumbnailUrl ?? null;
               const statusClass =
@@ -159,6 +162,9 @@ export function OrdersPage() {
                         <span className={statusClass}>
                           {formatShippingStatusLabel(order.shippingStatus)}
                         </span>
+                        {order.purchasedBy === "agent" ? (
+                          <span className="order-agent-pill">自動購入</span>
+                        ) : null}
                         <span className="tabular-nums">
                           {formatDateTime(order.createdAt)}
                         </span>

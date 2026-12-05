@@ -164,6 +164,8 @@ export interface ItemDetail extends ItemSummary {
   seller?: PublicUser | null;
 }
 
+export type ItemSearchMode = "sql" | "hybrid";
+
 export interface ItemsQueryParams {
   q?: string;
   categoryId?: string | number;
@@ -171,6 +173,7 @@ export interface ItemsQueryParams {
   maxPrice?: string | number;
   saleStatus?: string;
   sellerId?: string;
+  searchMode?: ItemSearchMode;
   sort?: string;
   cursor?: string;
 }
@@ -615,4 +618,88 @@ export interface AiChatResponse {
   sessionId: string;
   message: string;
   uiActions: UiAction[];
+}
+
+/* Phase 5: 自律エージェントタスク・実行履歴 */
+
+export type AgentActionMode =
+  | "notify"
+  | "wishlist"
+  | "negotiate"
+  | "auto_purchase"
+  | "purchase"
+  | string;
+
+export interface AgentFilterConditions {
+  categoryId?: number | null;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  maxWidthMm?: number | null;
+  maxDepthMm?: number | null;
+  maxHeightMm?: number | null;
+  itemConditions?: string[] | null;
+}
+
+export interface AgentActionTakenDetail {
+  type?: string;
+  action?: string;
+  itemId?: string;
+  itemTitle?: string;
+  title?: string;
+  message?: string;
+  detail?: string;
+  summary?: string;
+  status?: string;
+  proposedPrice?: number | null;
+  price?: number | null;
+}
+
+export type AgentActionTaken = string | AgentActionTakenDetail;
+
+export interface AgentExecutionLog {
+  id: string;
+  agentTaskId: string;
+  status: string;
+  matchedItemIds: string[] | null;
+  actionsTaken: AgentActionTaken[] | null;
+  summary: string | null;
+  executedAt: string;
+}
+
+export interface AgentTask {
+  id: string;
+  userId?: string;
+  name: string;
+  searchQuery: string;
+  filterConditions: AgentFilterConditions | null;
+  actionMode: AgentActionMode;
+  targetNegotiationPrice: number | null;
+  intervalMinutes: number;
+  isActive: boolean;
+  lastRunAt: string | null;
+  nextRunAt: string | null;
+  lastSummary?: string | null;
+  latestLog?: AgentExecutionLog | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateAgentTaskRequest {
+  name: string;
+  searchQuery: string;
+  filterConditions?: AgentFilterConditions | null;
+  actionMode: AgentActionMode;
+  targetNegotiationPrice?: number | null;
+  intervalMinutes: number;
+  isActive?: boolean;
+}
+
+export interface UpdateAgentTaskRequest {
+  name?: string;
+  searchQuery?: string;
+  filterConditions?: AgentFilterConditions | null;
+  actionMode?: AgentActionMode;
+  targetNegotiationPrice?: number | null;
+  intervalMinutes?: number;
+  isActive?: boolean;
 }

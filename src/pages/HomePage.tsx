@@ -55,6 +55,13 @@ export function HomePage() {
   const sort = searchParams.get("sort") ?? "";
   const sellerId = searchParams.get("sellerId") ?? "";
 
+  const hasSearchQuery = q.trim().length > 0;
+  const effectiveSearchMode = hasSearchQuery ? ("hybrid" as const) : undefined;
+  const effectiveSort =
+    !hasSearchQuery && (sort === "relevance" || sort === "newest")
+      ? ""
+      : sort;
+
   const [minPriceDraft, setMinPriceDraft] = useState(minPrice);
   const [maxPriceDraft, setMaxPriceDraft] = useState(maxPrice);
 
@@ -80,12 +87,13 @@ export function HomePage() {
       try {
         const res = await fetchItems(
           {
-            q: q || undefined,
+            q: q.trim() || undefined,
             categoryId: categoryId || undefined,
             minPrice: minPrice || undefined,
             maxPrice: maxPrice || undefined,
             saleStatus: saleStatus || undefined,
-            sort: sort || undefined,
+            searchMode: effectiveSearchMode,
+            sort: effectiveSort || undefined,
             sellerId: sellerId || undefined,
           },
           controller.signal,
@@ -110,7 +118,16 @@ export function HomePage() {
 
     void loadInitialItems();
     return () => controller.abort();
-  }, [q, categoryId, minPrice, maxPrice, saleStatus, sort, sellerId]);
+  }, [
+    q,
+    categoryId,
+    minPrice,
+    maxPrice,
+    saleStatus,
+    effectiveSearchMode,
+    effectiveSort,
+    sellerId,
+  ]);
 
   const { groups: categoryGroups, orphans: orphanCategories } = useMemo(
     () => buildCategoryGroups(categories),
@@ -154,12 +171,13 @@ export function HomePage() {
     setErrorMessage(null);
     try {
       const res = await fetchItems({
-        q: q || undefined,
+        q: q.trim() || undefined,
         categoryId: categoryId || undefined,
         minPrice: minPrice || undefined,
         maxPrice: maxPrice || undefined,
         saleStatus: saleStatus || undefined,
-        sort: sort || undefined,
+        searchMode: effectiveSearchMode,
+        sort: effectiveSort || undefined,
         sellerId: sellerId || undefined,
         cursor: nextCursor,
       });
@@ -206,14 +224,25 @@ export function HomePage() {
         <select
           className="home-select"
           aria-label="並び替え"
-          value={sort}
+          value={effectiveSort}
           onChange={(event) =>
             updateParams({ sort: event.target.value || null })
           }
         >
-          <option value="">並び替え：新着順</option>
-          <option value="price_asc">価格が安い順</option>
-          <option value="price_desc">価格が高い順</option>
+          {hasSearchQuery ? (
+            <>
+              <option value="">並び替え：関連度順</option>
+              <option value="newest">新着順</option>
+              <option value="price_asc">価格が安い順</option>
+              <option value="price_desc">価格が高い順</option>
+            </>
+          ) : (
+            <>
+              <option value="">並び替え：新着順</option>
+              <option value="price_asc">価格が安い順</option>
+              <option value="price_desc">価格が高い順</option>
+            </>
+          )}
         </select>
       </section>
 
@@ -387,7 +416,7 @@ export function HomePage() {
               </Button>
             ) : null}
             <Link to="/sell">
-              <Button variant="primary" size="sm">
+              <Button variant="accent" size="sm">
                 商品を出品する
               </Button>
             </Link>

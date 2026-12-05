@@ -6,6 +6,7 @@ import { SettingsLayout } from "./components/settings/SettingsLayout";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ListingDraftProvider } from "./contexts/ListingDraftContext";
 import { UiActionProvider } from "./contexts/UiActionContext";
+import { AgentsPage } from "./pages/AgentsPage";
 import { AiSettingsPage } from "./pages/AiSettingsPage";
 import { CheckoutPage } from "./pages/CheckoutPage";
 import { HomePage } from "./pages/HomePage";
@@ -19,6 +20,7 @@ import { OrdersPage } from "./pages/OrdersPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SignupPage } from "./pages/SignupPage";
+import { StaticInfoPage } from "./pages/StaticInfoPage";
 import { WishlistsPage } from "./pages/WishlistsPage";
 
 export function App() {
@@ -119,12 +121,26 @@ export function App() {
                 <Route
                   path="/agents"
                   element={
-                    <PlaceholderPage
-                      title="自動探索"
-                      phaseLabel="準備中の機能"
-                      description="希望条件を登録して、一致する出品を定期的に見つける設定画面です。"
-                    />
+                    <RequireAuth>
+                      <AgentsPage />
+                    </RequireAuth>
                   }
+                />
+                <Route
+                  path="/about"
+                  element={<StaticInfoPage page="about" />}
+                />
+                <Route
+                  path="/help"
+                  element={<StaticInfoPage page="help" />}
+                />
+                <Route
+                  path="/terms"
+                  element={<StaticInfoPage page="terms" />}
+                />
+                <Route
+                  path="/privacy"
+                  element={<StaticInfoPage page="privacy" />}
                 />
                 <Route
                   path="*"

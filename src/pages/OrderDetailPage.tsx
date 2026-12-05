@@ -30,6 +30,7 @@ import {
 } from "../lib/phase2Api";
 import type { ItemDetail, OrderDetail } from "../types/api";
 import "./OrderDetailPage.css";
+import "./OrderAgentBadge.css";
 
 const STEPS = [
   { key: "pending_shipment", label: "発送待ち" },
@@ -244,17 +245,22 @@ export function OrderDetailPage() {
             取引ID: {order.id}
           </div>
         </div>
-        <span
-          className={`order-status-pill ${
-            order.shippingStatus === "completed"
-              ? "order-status-pill--completed"
-              : order.shippingStatus === "cancelled"
-                ? "order-status-pill--cancelled"
-                : ""
-          }`}
-        >
-          {formatShippingStatusLabel(order.shippingStatus)}
-        </span>
+        <div className="order-detail-header__badges">
+          {order.purchasedBy === "agent" ? (
+            <span className="order-agent-pill">自動購入</span>
+          ) : null}
+          <span
+            className={`order-status-pill ${
+              order.shippingStatus === "completed"
+                ? "order-status-pill--completed"
+                : order.shippingStatus === "cancelled"
+                  ? "order-status-pill--cancelled"
+                  : ""
+            }`}
+          >
+            {formatShippingStatusLabel(order.shippingStatus)}
+          </span>
+        </div>
       </header>
 
       {order.shippingStatus === "cancelled" ? (
@@ -377,6 +383,13 @@ export function OrderDetailPage() {
 
           <dt>支払い手段</dt>
           <dd>{formatPaymentMethodLabel(order.paymentMethod)}</dd>
+
+          {order.purchasedBy === "agent" ? (
+            <>
+              <dt>購入経路</dt>
+              <dd>自動購入</dd>
+            </>
+          ) : null}
 
           {isSeller ? (
             <>

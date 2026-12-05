@@ -53,6 +53,7 @@ export async function fetchItems(
       maxPrice: params.maxPrice,
       saleStatus: params.saleStatus,
       sellerId: params.sellerId,
+      searchMode: params.searchMode,
       sort: params.sort,
       cursor: params.cursor,
     },

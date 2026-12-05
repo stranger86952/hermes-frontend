@@ -256,3 +256,12 @@
     gap: 20px 14px;
   }
 }
+
+.ui-btn.mypage-logout-btn {
+  color: var(--semantic-danger);
+}
+
+.ui-btn.mypage-logout-btn:hover:not(:disabled) {
+  background-color: var(--danger-surface);
+  color: var(--semantic-danger);
+}

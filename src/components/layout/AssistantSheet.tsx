@@ -124,7 +124,9 @@ export function AssistantSheet() {
         onClick={openAssistant}
         aria-label="アシスタントを開く"
       >
-        <MessageIcon size={15} />
+        <span className="assistant-launcher__icon">
+          <MessageIcon size={15} />
+        </span>
         <span>アシスタント</span>
       </button>
     );
@@ -133,7 +135,10 @@ export function AssistantSheet() {
   return (
     <aside className="assistant-sheet" aria-label="アシスタント">
       <div className="assistant-sheet__head">
-        <span className="assistant-sheet__title">アシスタント</span>
+        <span className="assistant-sheet__title">
+          <span className="assistant-sheet__dot" aria-hidden="true" />
+          <span>アシスタント</span>
+        </span>
         <div className="assistant-sheet__head-actions">
           {user ? (
             <>

@@ -92,18 +92,24 @@
   border: none;
   border-radius: var(--radius-pill);
   background-color: transparent;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-size: 12px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
+  transition: background-color 0.15s ease;
 }
 
 .omni-bar__assistant-btn:hover {
   background-color: var(--surface-subtle);
-  color: var(--text-primary);
+}
+
+.omni-bar__assistant-icon {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
 }
 
 .omni-bar__submit {
