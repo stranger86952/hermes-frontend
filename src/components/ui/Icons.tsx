@@ -220,3 +220,43 @@ export function CheckIcon(props: IconProps) {
     </BaseIcon>
   );
 }
+
+export function RulerIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M16.5 3.5l4 4L7.5 20.5l-4-4L16.5 3.5z" />
+      <path d="M14 6l2 2" />
+      <path d="M11 9l2 2" />
+      <path d="M8 12l2 2" />
+    </BaseIcon>
+  );
+}
+
+export function SlidersIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M4 7h16" />
+      <path d="M4 17h16" />
+      <circle cx="9" cy="7" r="2" fill="var(--bg)" />
+      <circle cx="15" cy="17" r="2" fill="var(--bg)" />
+    </BaseIcon>
+  );
+}
+
+export function PlusIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </BaseIcon>
+  );
+}
+
+export function ClockIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </BaseIcon>
+  );
+}

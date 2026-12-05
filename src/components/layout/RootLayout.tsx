@@ -15,9 +15,11 @@ import { isApiClientError } from "../../lib/apiClient";
 import { formatDateTime } from "../../lib/formatters";
 import { fetchNotifications, markNotificationRead } from "../../lib/phase3Api";
 import type { NotificationItem } from "../../types/api";
+import { SizeCompareModal } from "../items/SizeCompareModal";
 import {
   ArrowRightIcon,
   BellIcon,
+  CloseIcon,
   LogOutIcon,
   MessageIcon,
   SearchIcon,
@@ -38,8 +40,13 @@ export function RootLayout() {
     toasts,
     dismissToast,
     routeNotice,
+    clearRouteNotice,
     goBackFromNotice,
+    sizeCompareTarget,
+    defaultCompareObject,
+    closeSizeCompare,
     toggleAssistant,
+    askAssistantFromHeader,
     showToast,
   } = useUiActions();
   const { unreadCount, setUnreadCount, refreshUnread } = useUnreadNotifications(
@@ -146,6 +153,16 @@ export function RootLayout() {
     navigate(queryString ? `/items?${queryString}` : "/items");
   };
 
+  const handleHeaderConsultClick = () => {
+    const trimmed = searchInput.trim();
+    if (trimmed) {
+      setSearchInput("");
+      void askAssistantFromHeader(trimmed);
+      return;
+    }
+    toggleAssistant();
+  };
+
   const handleLogout = async () => {
     setOpenMenu(null);
     try {
@@ -184,7 +201,6 @@ export function RootLayout() {
       return;
     }
 
-    // Backend は単体既読 PATCH /api/v1/notifications/:id/read のみ実装済みのため並列実行で全既読化
     setIsMarkingAllRead(true);
     try {
       await Promise.allSettled(
@@ -224,13 +240,17 @@ export function RootLayout() {
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="キーワードで探す、または条件を相談"
-              aria-label="商品を検索"
+              aria-label="商品を検索またはアシスタントに相談"
             />
             <button
               type="button"
               className="omni-bar__assistant-btn"
-              onClick={toggleAssistant}
-              aria-label="アシスタントを開閉"
+              onClick={handleHeaderConsultClick}
+              aria-label={
+                searchInput.trim()
+                  ? "入力内容をアシスタントに相談"
+                  : "アシスタントを開閉"
+              }
             >
               <MessageIcon size={14} />
               <span className="omni-bar__assistant-label">相談</span>
@@ -294,7 +314,8 @@ export function RootLayout() {
                     >
                       <div className="header-notif__head">
                         <span className="tabular-nums">
-                          通知{unreadCount > 0 ? `（未読 ${unreadCount}件）` : ""}
+                          通知
+                          {unreadCount > 0 ? `（未読 ${unreadCount}件）` : ""}
                         </span>
                         {unreadCount > 0 ? (
                           <button
@@ -303,13 +324,18 @@ export function RootLayout() {
                             disabled={isMarkingAllRead}
                             onClick={() => void handleMarkAllRead()}
                           >
-                            {isMarkingAllRead ? "更新中..." : "すべて既読にする"}
+                            {isMarkingAllRead
+                              ? "更新中..."
+                              : "すべて既読にする"}
                           </button>
                         ) : null}
                       </div>
 
                       {isLoadingNotifications ? (
-                        <LoadingState message="通知を読み込んでいます..." inline />
+                        <LoadingState
+                          message="通知を読み込んでいます..."
+                          inline
+                        />
                       ) : allNotifications.length === 0 ? (
                         <div className="header-notif__empty">
                           通知はまだありません。
@@ -324,7 +350,9 @@ export function RootLayout() {
                                 item.isRead ? "" : "header-notif__item--unread"
                               }`.trim()}
                               role="menuitem"
-                              onClick={() => void handleNotificationSelect(item)}
+                              onClick={() =>
+                                void handleNotificationSelect(item)
+                              }
                             >
                               <div className="header-notif__row">
                                 <span className="header-notif__title-wrap">
@@ -419,7 +447,14 @@ export function RootLayout() {
                         className="header-dropdown__item"
                         role="menuitem"
                       >
-                        設定
+                        アカウント設定
+                      </Link>
+                      <Link
+                        to="/settings/ai"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        AI設定
                       </Link>
 
                       <div className="header-dropdown__mobile-group">
@@ -483,13 +518,23 @@ export function RootLayout() {
         {routeNotice ? (
           <div className="route-notice" role="status">
             <span>{routeNotice.announcement}</span>
-            <button
-              type="button"
-              className="route-notice__back"
-              onClick={goBackFromNotice}
-            >
-              前の画面に戻る
-            </button>
+            <div className="route-notice__actions">
+              <button
+                type="button"
+                className="route-notice__back"
+                onClick={goBackFromNotice}
+              >
+                前の画面に戻る
+              </button>
+              <button
+                type="button"
+                className="route-notice__close"
+                onClick={clearRouteNotice}
+                aria-label="通知を閉じる"
+              >
+                <CloseIcon size={14} />
+              </button>
+            </div>
           </div>
         ) : null}
 
@@ -497,6 +542,11 @@ export function RootLayout() {
       </main>
 
       <AssistantSheet />
+      <SizeCompareModal
+        target={sizeCompareTarget}
+        defaultReferenceObject={defaultCompareObject}
+        onClose={closeSizeCompare}
+      />
       <ToastViewport toasts={toasts} onDismiss={dismissToast} />
     </div>
   );

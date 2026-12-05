@@ -6,12 +6,14 @@ import { Button } from "../components/ui/Button";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  RulerIcon,
   TrashIcon,
   UploadIcon,
 } from "../components/ui/Icons";
 import { Input, Textarea } from "../components/ui/Input";
 import { LoadingState, Spinner } from "../components/ui/Spinner";
 import { useAuth } from "../contexts/AuthContext";
+import { useListingDraft } from "../contexts/ListingDraftContext";
 import { useUiActions } from "../contexts/UiActionContext";
 import { apiClient, isApiClientError } from "../lib/apiClient";
 import { ITEM_CONDITION_OPTIONS } from "../lib/formatters";
@@ -22,12 +24,14 @@ import {
   fetchItemDetail,
   updateItem,
 } from "../lib/phase2Api";
+import { estimateItemSize } from "../lib/phase4Api";
 import type {
   Category,
   CreateItemRequest,
   ItemVisibility,
 } from "../types/api";
 import "./ItemFormPage.css";
+import "./ItemFormPageAi.css";
 
 const MAX_IMAGES = 10;
 
@@ -50,6 +54,7 @@ interface ItemFormState {
   heightMm: string;
   weightG: string;
   sizeLabel: string;
+  sizeSource: string | null;
 }
 
 const INITIAL_FORM: ItemFormState = {
@@ -64,6 +69,7 @@ const INITIAL_FORM: ItemFormState = {
   heightMm: "",
   weightG: "",
   sizeLabel: "",
+  sizeSource: null,
 };
 
 function parseOptionalInt(value: string): number | null {
@@ -83,6 +89,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
   const { itemId } = useParams<{ itemId: string }>();
   const { user } = useAuth();
   const { showToast } = useUiActions();
+  const { draft, clearListingDraft } = useListingDraft();
   const navigate = useNavigate();
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -91,6 +98,9 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
   const [isLoadingPage, setIsLoadingPage] = useState(mode === "edit");
   const [forbiddenMessage, setForbiddenMessage] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isEstimatingSize, setIsEstimatingSize] = useState(false);
+  const [sizeReasoning, setSizeReasoning] = useState<string | null>(null);
+  const [draftAppliedNotice, setDraftAppliedNotice] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -118,8 +128,6 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
 
   useEffect(() => {
     if (mode !== "edit") {
-      setForm(INITIAL_FORM);
-      setImages([]);
       setForbiddenMessage(null);
       setIsLoadingPage(false);
       return;
@@ -137,6 +145,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
       setIsLoadingPage(true);
       setErrorMessage(null);
       setForbiddenMessage(null);
+      setSizeReasoning(null);
       try {
         const detail = await fetchItemDetail(itemId, controller.signal);
         if (user && detail.sellerId !== user.id) {
@@ -156,6 +165,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
           heightMm: detail.heightMm ? String(detail.heightMm) : "",
           weightG: detail.weightG ? String(detail.weightG) : "",
           sizeLabel: detail.sizeLabel ?? "",
+          sizeSource: detail.sizeSource ?? null,
         });
         const sorted = [...(detail.images ?? [])].sort(
           (a, b) => a.displayOrder - b.displayOrder,
@@ -187,6 +197,64 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
     void loadItem();
     return () => controller.abort();
   }, [itemId, mode, user]);
+
+  // AI窓口（FILL_LISTING_FORM）からの下書きデータを自動反映してクリア
+  useEffect(() => {
+    if (mode !== "create" || !draft) {
+      return;
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      title: draft.title ?? prev.title,
+      description: draft.description ?? prev.description,
+      categoryId:
+        draft.categoryId !== undefined && draft.categoryId !== null
+          ? String(draft.categoryId)
+          : prev.categoryId,
+      itemCondition: draft.itemCondition ?? prev.itemCondition,
+      basePrice:
+        draft.basePrice !== undefined && draft.basePrice !== null
+          ? String(draft.basePrice)
+          : prev.basePrice,
+      widthMm:
+        draft.widthMm !== undefined && draft.widthMm !== null
+          ? String(draft.widthMm)
+          : prev.widthMm,
+      depthMm:
+        draft.depthMm !== undefined && draft.depthMm !== null
+          ? String(draft.depthMm)
+          : prev.depthMm,
+      heightMm:
+        draft.heightMm !== undefined && draft.heightMm !== null
+          ? String(draft.heightMm)
+          : prev.heightMm,
+      weightG:
+        draft.weightG !== undefined && draft.weightG !== null
+          ? String(draft.weightG)
+          : prev.weightG,
+      sizeLabel: draft.sizeLabel ?? prev.sizeLabel,
+      sizeSource:
+        draft.sizeSource ??
+        (draft.widthMm || draft.depthMm || draft.heightMm
+          ? "ai_estimated"
+          : prev.sizeSource),
+    }));
+
+    if (Array.isArray(draft.imageUrls) && draft.imageUrls.length > 0) {
+      setImages(
+        draft.imageUrls.slice(0, MAX_IMAGES).map((url, idx) => ({
+          key: `draft_${Date.now()}_${idx}`,
+          imageUrl: url,
+          widthPx: null,
+          heightPx: null,
+        })),
+      );
+    }
+
+    setDraftAppliedNotice(true);
+    clearListingDraft();
+  }, [mode, draft, clearListingDraft]);
 
   const categoryGroups = useMemo(() => {
     const sorted = [...categories].sort(
@@ -249,6 +317,76 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
     }
   };
 
+  const handleEstimateSize = async () => {
+    if (images.length === 0 || isEstimatingSize) {
+      return;
+    }
+
+    setErrorMessage(null);
+    setIsEstimatingSize(true);
+    try {
+      const parsedCategoryId = Number(form.categoryId);
+      const res = await estimateItemSize({
+        imageUrls: images.map((img) => img.imageUrl),
+        title: form.title.trim() || undefined,
+        description: form.description.trim() || undefined,
+        categoryId:
+          Number.isInteger(parsedCategoryId) && parsedCategoryId > 0
+            ? parsedCategoryId
+            : undefined,
+      });
+
+      setForm((prev) => ({
+        ...prev,
+        title:
+          prev.title.trim() === "" && res.suggestedTitle
+            ? res.suggestedTitle
+            : prev.title,
+        description:
+          prev.description.trim() === "" && res.suggestedDescription
+            ? res.suggestedDescription
+            : prev.description,
+        categoryId:
+          prev.categoryId === "" && res.suggestedCategoryId
+            ? String(res.suggestedCategoryId)
+            : prev.categoryId,
+        basePrice:
+          prev.basePrice.trim() === "" && res.suggestedBasePrice
+            ? String(res.suggestedBasePrice)
+            : prev.basePrice,
+        widthMm:
+          res.widthMm !== null && res.widthMm !== undefined
+            ? String(res.widthMm)
+            : prev.widthMm,
+        depthMm:
+          res.depthMm !== null && res.depthMm !== undefined
+            ? String(res.depthMm)
+            : prev.depthMm,
+        heightMm:
+          res.heightMm !== null && res.heightMm !== undefined
+            ? String(res.heightMm)
+            : prev.heightMm,
+        weightG:
+          res.weightG !== null && res.weightG !== undefined
+            ? String(res.weightG)
+            : prev.weightG,
+        sizeLabel: res.sizeLabel ?? prev.sizeLabel,
+        sizeSource: "ai_estimated",
+      }));
+
+      setSizeReasoning(res.reasoning ?? null);
+      showToast("写真からサイズ情報を推定して反映しました。", "success");
+    } catch (err) {
+      showFormError(
+        isApiClientError(err)
+          ? err.message
+          : "サイズの推定に失敗しました。時間をおいてお試しください。",
+      );
+    } finally {
+      setIsEstimatingSize(false);
+    }
+  };
+
   const handleMoveImage = (index: number, delta: -1 | 1) => {
     setImages((prev) => {
       const targetIndex = index + delta;
@@ -308,6 +446,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
       heightMm: parseOptionalInt(form.heightMm),
       weightG: parseOptionalInt(form.weightG),
       sizeLabel: form.sizeLabel.trim() || null,
+      sizeSource: form.sizeSource,
       images: images.map((img, idx) => ({
         imageUrl: img.imageUrl,
         displayOrder: idx,
@@ -367,6 +506,12 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
       </header>
 
       <form className="item-form" onSubmit={handleSubmit} noValidate>
+        {draftAppliedNotice ? (
+          <div className="item-form-draft-notice" role="status">
+            アシスタントが作成した下書きをフォームへ反映しました。内容を確認・調整して登録してください。
+          </div>
+        ) : null}
+
         {errorMessage ? (
           <div className="item-form-error" role="alert">
             {errorMessage}
@@ -465,6 +610,23 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
               ))}
             </div>
           ) : null}
+
+          <div className="item-form-ai-bar">
+            <span className="item-form-ai-bar__text">
+              商品画像を1枚以上登録すると、写真から寸法・重量・説明文の候補を自動入力できます。
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              isLoading={isEstimatingSize}
+              loadingLabel="サイズを推定中..."
+              disabled={images.length === 0 || isUploading}
+              onClick={() => void handleEstimateSize()}
+            >
+              <RulerIcon size={14} />
+              <span>写真からサイズを推定する</span>
+            </Button>
+          </div>
         </section>
 
         <section className="item-form-section">
@@ -576,9 +738,12 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
               <h2 className="item-form-section__title">
                 <span>サイズ・重量情報</span>
                 <span className="ui-field__optional">任意</span>
+                {form.sizeSource === "ai_estimated" ? (
+                  <span className="item-form-ai-badge">写真から自動推定</span>
+                ) : null}
               </h2>
               <p className="item-form-section__desc">
-                寸法（mm）や重量を入力すると購入者がサイズ感を確認しやすくなります。
+                寸法（mm）や重量を入力すると購入者が実寸比較で確認しやすくなります。
               </p>
             </div>
           </div>
@@ -592,7 +757,11 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
               tabularNums
               value={form.widthMm}
               onChange={(event) =>
-                setForm({ ...form, widthMm: event.target.value })
+                setForm({
+                  ...form,
+                  widthMm: event.target.value,
+                  sizeSource: "manual",
+                })
               }
               placeholder="148"
             />
@@ -604,7 +773,11 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
               tabularNums
               value={form.depthMm}
               onChange={(event) =>
-                setForm({ ...form, depthMm: event.target.value })
+                setForm({
+                  ...form,
+                  depthMm: event.target.value,
+                  sizeSource: "manual",
+                })
               }
               placeholder="28"
             />
@@ -616,7 +789,11 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
               tabularNums
               value={form.heightMm}
               onChange={(event) =>
-                setForm({ ...form, heightMm: event.target.value })
+                setForm({
+                  ...form,
+                  heightMm: event.target.value,
+                  sizeSource: "manual",
+                })
               }
               placeholder="210"
             />
@@ -646,6 +823,12 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
               placeholder="例: A5判 / Mサイズ"
             />
           </div>
+
+          {sizeReasoning ? (
+            <p className="item-form-ai-reasoning" role="status">
+              推定の根拠: {sizeReasoning}
+            </p>
+          ) : null}
         </section>
 
         <section className="item-form-section">
@@ -714,7 +897,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
             type="submit"
             variant={mode === "create" ? "accent" : "primary"}
             isLoading={isSubmitting}
-            disabled={isUploading}
+            disabled={isUploading || isEstimatingSize}
           >
             {mode === "create" ? "出品を登録する" : "変更を保存する"}
           </Button>

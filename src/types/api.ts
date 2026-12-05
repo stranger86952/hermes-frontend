@@ -187,6 +187,7 @@ export interface CreateItemRequest {
   heightMm?: number | null;
   weightG?: number | null;
   sizeLabel?: string | null;
+  sizeSource?: string | null;
   images: ItemImageInput[];
 }
 
@@ -202,6 +203,7 @@ export interface UpdateItemRequest {
   heightMm?: number | null;
   weightG?: number | null;
   sizeLabel?: string | null;
+  sizeSource?: string | null;
   images?: ItemImageInput[];
 }
 
@@ -443,7 +445,73 @@ export interface MarkNotificationReadResponse {
   unreadCount: number;
 }
 
-/* AI単一窓口 & UIアクション */
+/* Phase 4: AI単一窓口・サイズ推定・サイズ比較・AI設定 */
+
+export type CompareReferenceObject =
+  | "a4_paper"
+  | "clear_file"
+  | "ruler_15cm"
+  | "smartphone"
+  | "pet_bottle_500ml"
+  | "credit_card";
+
+export interface AiSettings {
+  customInstructions: string | null;
+  defaultCompareObject: CompareReferenceObject | string;
+  allowAutoWishlist: boolean;
+  allowAutoNegotiation: boolean;
+  allowAutoPurchase: boolean;
+  maxAutoPurchasePrice: number | null;
+}
+
+export interface UpdateAiSettingsRequest {
+  customInstructions?: string | null;
+  defaultCompareObject?: CompareReferenceObject;
+  allowAutoWishlist?: boolean;
+  allowAutoNegotiation?: boolean;
+  allowAutoPurchase?: boolean;
+  maxAutoPurchasePrice?: number | null;
+}
+
+export interface AiSession {
+  id: string;
+  userId?: string;
+  title: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface AiMessage {
+  id: string;
+  sessionId?: string;
+  role: "user" | "assistant" | string;
+  content: string;
+  attachedImageUrls?: string[] | null;
+  uiAction?: UiAction | UiAction[] | null;
+  uiActions?: UiAction[] | null;
+  createdAt: string;
+}
+
+export interface EstimateSizeRequest {
+  imageUrls: string[];
+  title?: string;
+  description?: string;
+  categoryId?: number;
+}
+
+export interface EstimateSizeResponse {
+  widthMm: number | null;
+  depthMm: number | null;
+  heightMm: number | null;
+  weightG: number | null;
+  sizeLabel: string | null;
+  sizeSource?: string | null;
+  suggestedTitle?: string | null;
+  suggestedDescription?: string | null;
+  suggestedCategoryId?: number | null;
+  suggestedBasePrice?: number | null;
+  reasoning?: string | null;
+}
 
 export type UiActionExecutionMode = "auto" | "confirm";
 
@@ -471,12 +539,13 @@ export interface OpenSizeCompareUiAction {
   executionMode: UiActionExecutionMode;
   announcement?: string;
   payload: {
-    itemId: string;
+    itemId?: string;
+    title?: string;
     imageUrl: string | null;
     widthMm: number | null;
     depthMm: number | null;
     heightMm: number | null;
-    referenceObject?: string;
+    referenceObject?: CompareReferenceObject | string | null;
   };
 }
 
@@ -487,11 +556,15 @@ export interface FillListingFormUiAction {
   payload: {
     title?: string;
     description?: string;
-    categoryId?: number;
-    basePrice?: number;
-    widthMm?: number;
-    depthMm?: number;
-    heightMm?: number;
+    categoryId?: number | null;
+    itemCondition?: string;
+    basePrice?: number | null;
+    widthMm?: number | null;
+    depthMm?: number | null;
+    heightMm?: number | null;
+    weightG?: number | null;
+    sizeLabel?: string | null;
+    sizeSource?: string | null;
     imageUrls?: string[];
   };
 }
@@ -504,9 +577,13 @@ export interface ConfirmActionUiAction {
     actionType: string;
     title: string;
     description: string;
-    apiEndpoint: string;
-    apiMethod: "POST" | "PATCH" | "PUT" | "DELETE";
+    apiEndpoint?: string;
+    apiMethod?: "POST" | "PATCH" | "PUT" | "DELETE";
     apiBody?: Record<string, unknown>;
+    itemId?: string;
+    proposedPrice?: number;
+    body?: string;
+    message?: string;
   };
 }
 

@@ -1,9 +1,8 @@
 // File: src/pages/SettingsPage.tsx
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { Button } from "../components/ui/Button";
-import { ArrowLeftIcon, UploadIcon } from "../components/ui/Icons";
+import { UploadIcon } from "../components/ui/Icons";
 import { Input, Textarea } from "../components/ui/Input";
 import { Spinner } from "../components/ui/Spinner";
 import { useAuth } from "../contexts/AuthContext";
@@ -148,17 +147,9 @@ export function SettingsPage() {
 
   return (
     <div className="settings-page">
-      <Link to="/mypage" className="settings-back">
-        <ArrowLeftIcon size={15} />
-        <span>マイページへ戻る</span>
-      </Link>
-
-      <header>
-        <h1 className="settings-header__title">設定</h1>
-        <p className="settings-header__desc">
-          公開プロフィール、配送先住所、通知、デモ決済情報を管理します。
-        </p>
-      </header>
+      <p className="settings-header__desc">
+        公開プロフィール、配送先住所、通知、デモ決済情報を管理します。
+      </p>
 
       <form className="settings-form" onSubmit={handleSubmit} noValidate>
         {errorMessage ? (

@@ -1,0 +1,29 @@
+/* File: src/pages/AiSettingsPage.css */
+.ai-settings-select-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-settings-select-field__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.ai-settings-select {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.ai-settings-select:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}

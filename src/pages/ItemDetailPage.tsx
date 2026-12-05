@@ -10,6 +10,7 @@ import {
   HeartIcon,
   ImageIcon,
   MessageIcon,
+  RulerIcon,
   StarIcon,
   TrashIcon,
 } from "../components/ui/Icons";
@@ -54,7 +55,7 @@ import "./ItemDetailPage.css";
 export function ItemDetailPage() {
   const { itemId } = useParams<{ itemId: string }>();
   const { user } = useAuth();
-  const { showToast } = useUiActions();
+  const { showToast, openSizeCompare } = useUiActions();
   const navigate = useNavigate();
 
   const [item, setItem] = useState<ItemDetail | null>(null);
@@ -204,6 +205,10 @@ export function ItemDetailPage() {
   const isOwner = Boolean(user && user.id === item.sellerId);
   const { currentPrice, isOnSale } = getEffectivePrice(item);
   const activeImage = sortedImages[selectedImageIndex] ?? sortedImages[0];
+  const canCompareSize =
+    [item.widthMm, item.heightMm, item.depthMm].filter(
+      (v) => typeof v === "number" && v > 0,
+    ).length >= 2;
 
   const requireLoginRedirect = (fromPath: string) => {
     navigate("/login", { state: { from: fromPath } });
@@ -356,6 +361,17 @@ export function ItemDetailPage() {
       return;
     }
     navigate(`/items/${item.id}/checkout`);
+  };
+
+  const handleOpenSizeCompare = () => {
+    openSizeCompare({
+      itemId: item.id,
+      title: item.title,
+      imageUrl: activeImage?.imageUrl ?? item.thumbnailUrl,
+      widthMm: item.widthMm ?? null,
+      depthMm: item.depthMm ?? null,
+      heightMm: item.heightMm ?? null,
+    });
   };
 
   const dimensionParts = [
@@ -551,6 +567,19 @@ export function ItemDetailPage() {
                   : "未設定"}
               </dd>
             </dl>
+
+            {canCompareSize ? (
+              <div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleOpenSizeCompare}
+                >
+                  <RulerIcon size={14} />
+                  <span>身の回りのものとサイズを比較する</span>
+                </Button>
+              </div>
+            ) : null}
           </div>
 
           <div className="item-info__section">
