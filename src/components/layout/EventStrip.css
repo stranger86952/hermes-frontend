@@ -1,0 +1,63 @@
+/* File: src/components/layout/EventStrip.css */
+.event-strip {
+  border-bottom: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+}
+
+.event-strip__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 6px var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.event-strip__label {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--ink);
+  color: var(--text-on-solid);
+}
+
+.event-strip__scroller {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.event-strip__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.event-strip__chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg);
+  font-size: 12px;
+  color: var(--text-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.event-strip__chip:hover {
+  background-color: var(--surface-hover);
+}
+
+.event-strip__badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--semantic-danger);
+}

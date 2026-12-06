@@ -17,6 +17,7 @@ import {
   getPrimaryThumbnailUrl,
 } from "../lib/formatters";
 import { createOrder, fetchItemDetail } from "../lib/phase2Api";
+import { useZipcodeAutofill } from "../lib/zipcode";
 import { fetchNegotiationMessages } from "../lib/phase3Api";
 import { previewOrder } from "../lib/phase6Api";
 import type {
@@ -53,6 +54,11 @@ export function CheckoutPage() {
     user?.privateProfile.postalCode ?? "",
   );
   const [address, setAddress] = useState(user?.privateProfile.address ?? "");
+  const handlePostalCodeChange = useZipcodeAutofill({
+    setPostalCode,
+    address,
+    setAddress,
+  });
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -457,10 +463,13 @@ export function CheckoutPage() {
               <Input
                 label="郵便番号"
                 type="text"
+                inputMode="numeric"
+                autoComplete="postal-code"
                 tabularNums
                 value={postalCode}
-                onChange={(event) => setPostalCode(event.target.value)}
+                onChange={(event) => handlePostalCodeChange(event.target.value)}
                 placeholder="150-0001"
+                hint="7桁の数字を入力すると住所を自動入力します"
                 required
               />
               <Input

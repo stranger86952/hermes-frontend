@@ -27,6 +27,7 @@ import {
 import { LoadingState } from "../ui/Spinner";
 import { ToastViewport } from "../ui/Toast";
 import { AppFooter } from "./AppFooter";
+import { EventStrip } from "./EventStrip";
 import { AssistantSheet } from "./AssistantSheet";
 import hermesLogo from "../../assets/hermes-logo.svg";
 import "./RootLayout.css";
@@ -273,6 +274,9 @@ export function RootLayout() {
             ) : user ? (
               <>
                 <nav className="app-nav" aria-label="メインナビゲーション">
+                  <NavLink to="/events" className={navLinkClass}>
+                    イベント
+                  </NavLink>
                   <NavLink to="/negotiations" className={navLinkClass}>
                     交渉
                   </NavLink>
@@ -530,6 +534,7 @@ export function RootLayout() {
           </div>
         </div>
       </header>
+      <EventStrip />
 
       <main className="app-main">
         {routeNotice ? (

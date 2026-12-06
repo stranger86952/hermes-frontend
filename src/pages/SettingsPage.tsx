@@ -8,6 +8,7 @@ import { Spinner } from "../components/ui/Spinner";
 import { useAuth } from "../contexts/AuthContext";
 import { useUiActions } from "../contexts/UiActionContext";
 import { apiClient, isApiClientError } from "../lib/apiClient";
+import { useZipcodeAutofill } from "../lib/zipcode";
 import { compressImageForUpload } from "../lib/imageCompressor";
 import type {
   MeResponse,
@@ -59,6 +60,13 @@ export function SettingsPage() {
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const handlePostalCodeChange = useZipcodeAutofill({
+    setPostalCode: (value) =>
+      setForm((prev) => (prev ? { ...prev, postalCode: value } : prev)),
+    address: form?.address ?? "",
+    setAddress: (value) =>
+      setForm((prev) => (prev ? { ...prev, address: value } : prev)),
+  });
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   useEffect(() => {
@@ -210,17 +218,6 @@ export function SettingsPage() {
             required
           />
 
-          <Input
-            label="アイコン画像URL"
-            optionalLabel="任意"
-            type="url"
-            value={form.avatarUrl}
-            onChange={(event) =>
-              setForm({ ...form, avatarUrl: event.target.value })
-            }
-            placeholder="https://..."
-          />
-
           <Textarea
             label="自己紹介"
             optionalLabel="任意"
@@ -243,12 +240,13 @@ export function SettingsPage() {
               label="郵便番号"
               optionalLabel="任意"
               type="text"
+              inputMode="numeric"
+              autoComplete="postal-code"
               tabularNums
               value={form.postalCode}
-              onChange={(event) =>
-                setForm({ ...form, postalCode: event.target.value })
-              }
+              onChange={(event) => handlePostalCodeChange(event.target.value)}
               placeholder="150-0001"
+              hint="7桁の数字を入力すると住所を自動入力します"
             />
           </div>
 

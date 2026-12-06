@@ -21,6 +21,7 @@ import { OrderDetailPage } from "./pages/OrderDetailPage";
 import { OrdersPage } from "./pages/OrdersPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { PointsPage } from "./pages/PointsPage";
+import { SellerProfilePage } from "./pages/SellerProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SignupPage } from "./pages/SignupPage";
 import { StaticInfoPage } from "./pages/StaticInfoPage";
@@ -38,6 +39,7 @@ export function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/items" element={<HomePage />} />
                 <Route path="/items/:itemId" element={<ItemDetailPage />} />
+                <Route path="/users/:userId" element={<SellerProfilePage />} />
                 <Route path="/events" element={<EventsPage />} />
                 <Route path="/events/:eventId" element={<EventDetailPage />} />
                 <Route

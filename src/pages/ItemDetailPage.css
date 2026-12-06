@@ -37,7 +37,7 @@
 .item-gallery__main img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .item-gallery__empty {
@@ -426,4 +426,42 @@
   .item-info__buyer-actions {
     grid-template-columns: 1fr;
   }
+}
+
+.seller-card__name-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.seller-card__name-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.seller-card__profile-link {
+  display: inline-block;
+  margin-top: var(--space-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.seller-card__profile-link::after {
+  content: " ›";
+}
+
+.seller-card__profile-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 購入CTA専用の赤 (戻すときはこの2ルールと className を消すだけ) */
+.ui-btn--primary.item-buy-cta {
+  background-color: #d92d20;
+}
+
+.ui-btn--primary.item-buy-cta:hover:not(:disabled) {
+  background-color: #b42318;
 }

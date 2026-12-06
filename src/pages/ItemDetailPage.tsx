@@ -788,6 +788,7 @@ export function ItemDetailPage() {
                   variant="primary"
                   size="lg"
                   fullWidth
+                  className="item-buy-cta"
                   onClick={handleGoToCheckout}
                 >
                   {user ? "購入手続きへ" : "ログインして購入"}
@@ -1009,7 +1010,12 @@ export function ItemDetailPage() {
               </div>
               <div>
                 <div className="seller-card__name">
-                  {seller?.displayName ?? "出品者"}
+                  <Link
+                    to={`/users/${item.sellerId}`}
+                    className="seller-card__name-link"
+                  >
+                    {seller?.displayName ?? "出品者"}
+                  </Link>
                 </div>
                 <div className="seller-card__rating tabular-nums">
                   <StarIcon size={13} filled={Boolean(seller?.ratingCount)} />
@@ -1021,6 +1027,13 @@ export function ItemDetailPage() {
                 </div>
               </div>
             </div>
+
+            <Link
+              to={`/users/${item.sellerId}`}
+              className="seller-card__profile-link"
+            >
+              プロフィールを見る
+            </Link>
 
             {!isOwner ? (
               <div className="item-info__report-row">
