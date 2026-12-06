@@ -237,3 +237,91 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Phase 7: セール終了表示・出品者セールパネル・運営通報リンク */
+.item-info__sale-period {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.item-sale-panel {
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.item-sale-panel__modes {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.item-sale-mode-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.item-sale-mode-btn--active {
+  border-color: var(--ink);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.item-sale-panel__dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.item-sale-panel__preview {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.item-sale-panel__error {
+  font-size: 12px;
+  color: var(--semantic-danger);
+}
+
+.item-sale-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.item-info__report-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.item-info__report-link {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.item-info__report-link:hover {
+  color: var(--text-primary);
+}
+
+@media (max-width: 540px) {
+  .item-sale-panel__dates {
+    grid-template-columns: 1fr;
+  }
+}

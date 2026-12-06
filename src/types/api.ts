@@ -796,4 +796,85 @@ export interface OrderPreviewResponse {
   estimatedRewardPoints?: number;
   appliedEvent?: Event | null;
   appliedEventId?: string | null;
+  priceSource?: "negotiation" | "seller_sale" | "base";
+  isSellerSaleApplied?: boolean;
+  salePrice?: number | null;
+  saleEndsAt?: string | null;
+}
+
+/* Phase 7: 出品者セール・運営問い合わせ */
+
+export interface SetItemSalePayload {
+  salePrice?: number;
+  discountPercent?: number;
+  startsAt?: string;
+  endsAt: string;
+}
+
+export type SupportTicketCategory =
+  | "bug"
+  | "transaction"
+  | "report_item"
+  | "other";
+
+export type SupportTicketStatus =
+  | "open"
+  | "in_progress"
+  | "resolved"
+  | "closed";
+
+export interface SupportMessage {
+  id: string;
+  ticketId: string;
+  senderId: string;
+  senderRole: "user" | "admin" | "system";
+  senderDisplayName: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface SupportTicketSummary {
+  id: string;
+  userId: string;
+  category: SupportTicketCategory;
+  subject: string;
+  status: SupportTicketStatus;
+  relatedItemId: string | null;
+  relatedItemTitle: string | null;
+  relatedOrderId: string | null;
+  messageCount: number;
+  latestMessagePreview: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SupportTicketDetail {
+  id: string;
+  userId: string;
+  category: SupportTicketCategory;
+  subject: string;
+  status: SupportTicketStatus;
+  relatedItemId: string | null;
+  relatedItemTitle: string | null;
+  relatedOrderId: string | null;
+  messages: SupportMessage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SupportTicketListResponse {
+  items: SupportTicketSummary[];
+  nextCursor: string | null;
+}
+
+export interface CreateSupportTicketPayload {
+  category?: SupportTicketCategory;
+  subject: string;
+  body: string;
+  relatedItemId?: string;
+  relatedOrderId?: string;
+}
+
+export interface CreateSupportMessagePayload {
+  body: string;
 }

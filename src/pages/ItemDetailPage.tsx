@@ -12,9 +12,10 @@ import {
   MessageIcon,
   RulerIcon,
   StarIcon,
+  TagIcon,
   TrashIcon,
 } from "../components/ui/Icons";
-import { Textarea } from "../components/ui/Input";
+import { Input, Textarea } from "../components/ui/Input";
 import { Modal } from "../components/ui/Modal";
 import { LoadingState } from "../components/ui/Spinner";
 import { useAuth } from "../contexts/AuthContext";
@@ -44,6 +45,7 @@ import {
   startOrGetNegotiation,
   unlikeItem,
 } from "../lib/phase3Api";
+import { clearItemSale, setItemSale } from "../lib/phase7Api";
 import type {
   Category,
   ItemComment,
@@ -51,6 +53,21 @@ import type {
   PublicUser,
 } from "../types/api";
 import "./ItemDetailPage.css";
+
+function toLocalDateTimeInputValue(isoOrDate?: string | Date | null): string {
+  const date = isoOrDate ? new Date(isoOrDate) : new Date();
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const offsetMs = date.getTimezoneOffset() * 60 * 1000;
+  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+}
+
+function getDefaultSaleEndsAtInput(): string {
+  const sevenDaysLater = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  sevenDaysLater.setMinutes(0, 0, 0);
+  return toLocalDateTimeInputValue(sevenDaysLater);
+}
 
 export function ItemDetailPage() {
   const { itemId } = useParams<{ itemId: string }>();
@@ -80,6 +97,19 @@ export function ItemDetailPage() {
   const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // 出品者セール設定用ステート
+  const [isSalePanelOpen, setIsSalePanelOpen] = useState(false);
+  const [saleMode, setSaleMode] = useState<"price" | "percent">("price");
+  const [salePriceInput, setSalePriceInput] = useState("");
+  const [discountPercentInput, setDiscountPercentInput] = useState("10");
+  const [saleStartsAtInput, setSaleStartsAtInput] = useState("");
+  const [saleEndsAtInput, setSaleEndsAtInput] = useState(() =>
+    getDefaultSaleEndsAtInput(),
+  );
+  const [saleFormError, setSaleFormError] = useState<string | null>(null);
+  const [isSavingSale, setIsSavingSale] = useState(false);
+  const [isClearingSale, setIsClearingSale] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -115,6 +145,37 @@ export function ItemDetailPage() {
         setLikeCount(detail.likeCount ?? 0);
         setIsWishlisted(Boolean(detail.isWishlisted));
         setComments(commentList);
+
+        if (detail.salePrice && detail.salePrice < detail.basePrice) {
+          setSalePriceInput(String(detail.salePrice));
+          const pct = Math.max(
+            1,
+            Math.min(
+              99,
+              Math.round(
+                ((detail.basePrice - detail.salePrice) / detail.basePrice) * 100,
+              ),
+            ),
+          );
+          setDiscountPercentInput(String(pct));
+          setSaleStartsAtInput(
+            detail.saleStartsAt
+              ? toLocalDateTimeInputValue(detail.saleStartsAt)
+              : "",
+          );
+          setSaleEndsAtInput(
+            detail.saleEndsAt
+              ? toLocalDateTimeInputValue(detail.saleEndsAt)
+              : getDefaultSaleEndsAtInput(),
+          );
+        } else {
+          setSalePriceInput(
+            String(Math.max(1, Math.floor(detail.basePrice * 0.9))),
+          );
+          setDiscountPercentInput("10");
+          setSaleStartsAtInput("");
+          setSaleEndsAtInput(getDefaultSaleEndsAtInput());
+        }
 
         if (detail.seller) {
           setSeller(detail.seller);
@@ -203,12 +264,41 @@ export function ItemDetailPage() {
   }
 
   const isOwner = Boolean(user && user.id === item.sellerId);
-  const { currentPrice, isOnSale } = getEffectivePrice(item);
+  const { currentPrice, isOnSale, discountPercent } = getEffectivePrice(item);
   const activeImage = sortedImages[selectedImageIndex] ?? sortedImages[0];
   const canCompareSize =
     [item.widthMm, item.heightMm, item.depthMm].filter(
       (v) => typeof v === "number" && v > 0,
     ).length >= 2;
+
+  const hasScheduledOrActiveSale =
+    typeof item.salePrice === "number" &&
+    item.salePrice >= 1 &&
+    item.salePrice < item.basePrice;
+
+  // セール設定プレビュー計算
+  const previewSalePrice = (() => {
+    if (saleMode === "price") {
+      const parsed = Math.floor(Number(salePriceInput));
+      if (!Number.isFinite(parsed) || parsed < 1 || parsed >= item.basePrice) {
+        return null;
+      }
+      return parsed;
+    }
+    const pct = Math.floor(Number(discountPercentInput));
+    if (!Number.isFinite(pct) || pct < 1 || pct > 99) {
+      return null;
+    }
+    const calculated = Math.floor((item.basePrice * (100 - pct)) / 100);
+    return calculated >= 1 && calculated < item.basePrice ? calculated : null;
+  })();
+
+  const previewDiscountAmount =
+    previewSalePrice !== null ? item.basePrice - previewSalePrice : null;
+  const previewDiscountPercent =
+    previewDiscountAmount !== null
+      ? Math.round((previewDiscountAmount / item.basePrice) * 100)
+      : null;
 
   const requireLoginRedirect = (fromPath: string) => {
     navigate("/login", { state: { from: fromPath } });
@@ -228,7 +318,8 @@ export function ItemDetailPage() {
       const res = isLiked
         ? await unlikeItem(item.id)
         : await likeItem(item.id);
-      const nextLiked = typeof res?.isLiked === "boolean" ? res.isLiked : !isLiked;
+      const nextLiked =
+        typeof res?.isLiked === "boolean" ? res.isLiked : !isLiked;
       setIsLiked(nextLiked);
       setLikeCount(
         typeof res?.likeCount === "number"
@@ -343,6 +434,125 @@ export function ItemDetailPage() {
     }
   };
 
+  const handleSaveSale = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaleFormError(null);
+
+    if (!saleEndsAtInput) {
+      setSaleFormError("セール終了日時を指定してください。");
+      return;
+    }
+    const endDate = new Date(saleEndsAtInput);
+    if (Number.isNaN(endDate.getTime()) || endDate.getTime() <= Date.now()) {
+      setSaleFormError("セール終了日時は現在より未来の日時を指定してください。");
+      return;
+    }
+
+    let startIso: string | undefined;
+    if (saleStartsAtInput) {
+      const startDate = new Date(saleStartsAtInput);
+      if (Number.isNaN(startDate.getTime())) {
+        setSaleFormError("セール開始日時の形式が正しくありません。");
+        return;
+      }
+      if (startDate.getTime() >= endDate.getTime()) {
+        setSaleFormError("セール開始日時は終了日時より前に設定してください。");
+        return;
+      }
+      startIso = startDate.toISOString();
+    }
+
+    if (saleMode === "price") {
+      const parsedPrice = Math.floor(Number(salePriceInput));
+      if (
+        !Number.isFinite(parsedPrice) ||
+        parsedPrice < 1 ||
+        parsedPrice >= item.basePrice
+      ) {
+        setSaleFormError(
+          `セール価格は 1円以上、通常価格（${formatPrice(item.basePrice)}）未満で入力してください。`,
+        );
+        return;
+      }
+
+      setIsSavingSale(true);
+      try {
+        const updated = await setItemSale(item.id, {
+          salePrice: parsedPrice,
+          ...(startIso ? { startsAt: startIso } : {}),
+          endsAt: endDate.toISOString(),
+        });
+        setItem((prev) => (prev ? { ...prev, ...updated } : updated));
+        setIsSalePanelOpen(false);
+        showToast("セール価格を設定しました。", "success");
+      } catch (err) {
+        setSaleFormError(
+          isApiClientError(err)
+            ? err.message
+            : "セール設定の保存に失敗しました。",
+        );
+      } finally {
+        setIsSavingSale(false);
+      }
+      return;
+    }
+
+    const parsedPercent = Math.floor(Number(discountPercentInput));
+    if (
+      !Number.isFinite(parsedPercent) ||
+      parsedPercent < 1 ||
+      parsedPercent > 99
+    ) {
+      setSaleFormError("割引率は 1%〜99% の整数で入力してください。");
+      return;
+    }
+
+    setIsSavingSale(true);
+    try {
+      const updated = await setItemSale(item.id, {
+        discountPercent: parsedPercent,
+        ...(startIso ? { startsAt: startIso } : {}),
+        endsAt: endDate.toISOString(),
+      });
+      setItem((prev) => (prev ? { ...prev, ...updated } : updated));
+      setIsSalePanelOpen(false);
+      showToast("セールを設定しました。", "success");
+    } catch (err) {
+      setSaleFormError(
+        isApiClientError(err) ? err.message : "セール設定の保存に失敗しました。",
+      );
+    } finally {
+      setIsSavingSale(false);
+    }
+  };
+
+  const handleClearSale = async () => {
+    setSaleFormError(null);
+    setIsClearingSale(true);
+    try {
+      const updated = await clearItemSale(item.id);
+      setItem((prev) =>
+        prev
+          ? {
+              ...prev,
+              ...updated,
+              salePrice: null,
+              saleStartsAt: null,
+              saleEndsAt: null,
+            }
+          : updated,
+      );
+      setIsSalePanelOpen(false);
+      showToast("セールを解除しました。");
+    } catch (err) {
+      setSaleFormError(
+        isApiClientError(err) ? err.message : "セール解除に失敗しました。",
+      );
+    } finally {
+      setIsClearingSale(false);
+    }
+  };
+
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
@@ -366,6 +576,15 @@ export function ItemDetailPage() {
       return;
     }
     navigate(`/items/${item.id}/checkout`);
+  };
+
+  const handleReportOrContact = () => {
+    const target = `/support?category=report_item&itemId=${encodeURIComponent(item.id)}`;
+    if (!user) {
+      requireLoginRedirect(target);
+      return;
+    }
+    navigate(target);
   };
 
   const handleOpenSizeCompare = () => {
@@ -437,6 +656,11 @@ export function ItemDetailPage() {
               >
                 {formatSaleStatusLabel(item.saleStatus)}
               </span>
+              {isOnSale ? (
+                <span className="item-badge tabular-nums">
+                  {discountPercent ? `SALE ${discountPercent}% OFF` : "SALE"}
+                </span>
+              ) : null}
               {isOwner ? (
                 <span className="item-badge">
                   {formatVisibilityLabel(item.visibility)}
@@ -446,14 +670,28 @@ export function ItemDetailPage() {
             <h1 className="item-info__title">{item.title}</h1>
           </div>
 
-          <div className="item-info__price-row">
-            <span className="item-info__price tabular-nums">
-              {formatPrice(currentPrice)}
-            </span>
-            {isOnSale ? (
-              <span className="item-info__strike tabular-nums">
-                {formatPrice(item.basePrice)}
+          <div>
+            <div className="item-info__price-row">
+              <span className="item-info__price tabular-nums">
+                {formatPrice(currentPrice)}
               </span>
+              {isOnSale ? (
+                <span className="item-info__strike tabular-nums">
+                  {formatPrice(item.basePrice)}
+                </span>
+              ) : null}
+            </div>
+            {isOnSale && item.saleEndsAt ? (
+              <p className="item-info__sale-period tabular-nums">
+                セール終了予定: {formatDateTime(item.saleEndsAt)}
+              </p>
+            ) : null}
+            {isOwner && !isOnSale && hasScheduledOrActiveSale && item.saleStartsAt ? (
+              <p className="item-info__sale-period tabular-nums">
+                セール予約中: {formatPrice(item.salePrice!)}（
+                {formatDateTime(item.saleStartsAt)} 〜{" "}
+                {item.saleEndsAt ? formatDateTime(item.saleEndsAt) : ""}）
+              </p>
             ) : null}
           </div>
 
@@ -498,6 +736,19 @@ export function ItemDetailPage() {
                 </Link>
                 <Button
                   variant="secondary"
+                  onClick={() => {
+                    setSaleFormError(null);
+                    setIsSalePanelOpen((prev) => !prev);
+                  }}
+                  disabled={item.saleStatus !== "on_sale"}
+                >
+                  <TagIcon size={14} />
+                  <span>
+                    {hasScheduledOrActiveSale ? "セール変更・解除" : "セール設定"}
+                  </span>
+                </Button>
+                <Button
+                  variant="secondary"
                   isLoading={isTogglingVisibility}
                   onClick={() => void handleToggleVisibility()}
                   disabled={item.saleStatus === "sold"}
@@ -540,6 +791,145 @@ export function ItemDetailPage() {
               </Button>
             )}
           </div>
+
+          {isOwner && item.saleStatus === "on_sale" && isSalePanelOpen ? (
+            <form
+              className="item-sale-panel"
+              onSubmit={handleSaveSale}
+              noValidate
+            >
+              <div className="item-sale-panel__head">
+                <h2 className="item-info__section-title">
+                  出品者セール設定（通常価格:{" "}
+                  <span className="tabular-nums">
+                    {formatPrice(item.basePrice)}
+                  </span>
+                  ）
+                </h2>
+              </div>
+
+              <div className="item-sale-panel__modes" role="group" aria-label="指定方法">
+                <button
+                  type="button"
+                  className={`item-sale-mode-btn ${
+                    saleMode === "price" ? "item-sale-mode-btn--active" : ""
+                  }`}
+                  onClick={() => {
+                    setSaleMode("price");
+                    setSaleFormError(null);
+                  }}
+                >
+                  セール価格で指定
+                </button>
+                <button
+                  type="button"
+                  className={`item-sale-mode-btn ${
+                    saleMode === "percent" ? "item-sale-mode-btn--active" : ""
+                  }`}
+                  onClick={() => {
+                    setSaleMode("percent");
+                    setSaleFormError(null);
+                  }}
+                >
+                  割引率（%）で指定
+                </button>
+              </div>
+
+              {saleMode === "price" ? (
+                <Input
+                  label="セール価格（円）"
+                  type="number"
+                  min={1}
+                  max={Math.max(1, item.basePrice - 1)}
+                  tabularNums
+                  value={salePriceInput}
+                  onChange={(e) => setSalePriceInput(e.target.value)}
+                  required
+                />
+              ) : (
+                <Input
+                  label="割引率（1〜99%）"
+                  type="number"
+                  min={1}
+                  max={99}
+                  tabularNums
+                  value={discountPercentInput}
+                  onChange={(e) => setDiscountPercentInput(e.target.value)}
+                  required
+                />
+              )}
+
+              <div className="item-sale-panel__dates">
+                <Input
+                  label="開始日時（任意・空欄で即時開始）"
+                  type="datetime-local"
+                  tabularNums
+                  value={saleStartsAtInput}
+                  onChange={(e) => setSaleStartsAtInput(e.target.value)}
+                />
+                <Input
+                  label="終了日時（必須）"
+                  type="datetime-local"
+                  tabularNums
+                  value={saleEndsAtInput}
+                  onChange={(e) => setSaleEndsAtInput(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="item-sale-panel__preview tabular-nums">
+                {previewSalePrice !== null &&
+                previewDiscountAmount !== null &&
+                previewDiscountPercent !== null ? (
+                  <span>
+                    プレビュー: {formatPrice(previewSalePrice)}（
+                    {formatPrice(previewDiscountAmount)}引き /{" "}
+                    {previewDiscountPercent}% OFF）
+                  </span>
+                ) : (
+                  <span>
+                    有効なセール価格または割引率を入力すると割引内訳が表示されます
+                  </span>
+                )}
+              </div>
+
+              {saleFormError ? (
+                <p className="item-sale-panel__error" role="alert">
+                  {saleFormError}
+                </p>
+              ) : null}
+
+              <div className="item-sale-panel__actions">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  isLoading={isSavingSale}
+                >
+                  セールを適用する
+                </Button>
+                {hasScheduledOrActiveSale ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    isLoading={isClearingSale}
+                    onClick={() => void handleClearSale()}
+                  >
+                    セールを解除
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsSalePanelOpen(false)}
+                >
+                  閉じる
+                </Button>
+              </div>
+            </form>
+          ) : null}
 
           <div className="item-info__section">
             <h2 className="item-info__section-title">商品の説明</h2>
@@ -613,6 +1003,18 @@ export function ItemDetailPage() {
                 </div>
               </div>
             </div>
+
+            {!isOwner ? (
+              <div className="item-info__report-row">
+                <button
+                  type="button"
+                  className="item-info__report-link"
+                  onClick={handleReportOrContact}
+                >
+                  この商品について運営へ通報・問い合わせる
+                </button>
+              </div>
+            ) : null}
           </div>
         </section>
       </div>

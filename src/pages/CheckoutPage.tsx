@@ -11,15 +11,18 @@ import { useUiActions } from "../contexts/UiActionContext";
 import { apiClient, isApiClientError } from "../lib/apiClient";
 import {
   formatConditionLabel,
+  formatDateTime,
   formatPrice,
   getEffectivePrice,
   getPrimaryThumbnailUrl,
 } from "../lib/formatters";
 import { createOrder, fetchItemDetail } from "../lib/phase2Api";
 import { fetchNegotiationMessages } from "../lib/phase3Api";
+import { previewOrder } from "../lib/phase6Api";
 import type {
   ItemDetail,
   NegotiationThreadDetail,
+  OrderPreviewResponse,
   PaymentMethod,
 } from "../types/api";
 import "./CheckoutPage.css";
@@ -39,6 +42,7 @@ export function CheckoutPage() {
   const [negotiationWarning, setNegotiationWarning] = useState<string | null>(
     null,
   );
+  const [preview, setPreview] = useState<OrderPreviewResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -72,11 +76,13 @@ export function CheckoutPage() {
       setLoadError(null);
       setAgreedThread(null);
       setNegotiationWarning(null);
+      setPreview(null);
 
       try {
         const detail = await fetchItemDetail(itemId, controller.signal);
         setItem(detail);
 
+        let validThreadId: string | undefined;
         if (negotiationThreadId) {
           try {
             const threadRes = await fetchNegotiationMessages(
@@ -92,15 +98,32 @@ export function CheckoutPage() {
               (!user || thread.buyerId === user.id)
             ) {
               setAgreedThread(thread);
+              validThreadId = thread.id;
             } else {
               setNegotiationWarning(
-                "指定された交渉スレッドの合意価格を適用できませんでした。通常価格で表示しています。",
+                "指定された交渉スレッドの合意価格を適用できませんでした。現在の有効価格で表示しています。",
               );
             }
           } catch {
             setNegotiationWarning(
-              "交渉情報の取得に失敗したため、通常価格で表示しています。",
+              "交渉情報の取得に失敗したため、現在の有効価格で表示しています。",
             );
+          }
+        }
+
+        if (detail.saleStatus === "on_sale" && user && detail.sellerId !== user.id) {
+          try {
+            const initialPreview = await previewOrder(
+              {
+                itemId: detail.id,
+                pointsToUse: 0,
+                ...(validThreadId ? { negotiationThreadId: validThreadId } : {}),
+              },
+              controller.signal,
+            );
+            setPreview(initialPreview);
+          } catch {
+            // プレビュー取得失敗時はローカル計算へフォールバック
           }
         }
       } catch (err) {
@@ -122,6 +145,41 @@ export function CheckoutPage() {
     void load();
     return () => controller.abort();
   }, [itemId, negotiationThreadId, user]);
+
+  // ポイント変更時に Backend プレビューと内訳を同期
+  useEffect(() => {
+    if (!item || !user || item.saleStatus !== "on_sale" || item.sellerId === user.id) {
+      return;
+    }
+
+    const rawPoints = Math.max(0, Math.floor(Number(pointsInput) || 0));
+    const cappedPoints = Math.min(user.wallet.points, rawPoints);
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      previewOrder(
+        {
+          itemId: item.id,
+          pointsToUse: cappedPoints,
+          ...(agreedThread ? { negotiationThreadId: agreedThread.id } : {}),
+        },
+        controller.signal,
+      )
+        .then((res) => {
+          if (!controller.signal.aborted) {
+            setPreview(res);
+          }
+        })
+        .catch(() => {
+          // ネットワーク一時エラー時は直前の計算値を維持
+        });
+    }, 200);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [agreedThread, item, pointsInput, user]);
 
   if (isLoading) {
     return <LoadingState message="購入手続きを準備しています..." />;
@@ -145,19 +203,45 @@ export function CheckoutPage() {
 
   const isOwnItem = item.sellerId === user.id;
   const isPurchasable = item.saleStatus === "on_sale" && !isOwnItem;
-  const { currentPrice: regularPrice } = getEffectivePrice(item);
+  const { currentPrice: fallbackEffectivePrice, isOnSale: fallbackIsOnSale } =
+    getEffectivePrice(item);
+
   const hasAgreedPrice =
     agreedThread !== null && typeof agreedThread.agreedPrice === "number";
-  const effectivePrice = hasAgreedPrice
-    ? agreedThread.agreedPrice!
-    : regularPrice;
 
-  const maxUsablePoints = Math.min(user.wallet.points, effectivePrice);
-  const parsedPoints = Math.max(
+  const priceSource =
+    preview?.priceSource ??
+    (hasAgreedPrice
+      ? "negotiation"
+      : fallbackIsOnSale
+        ? "seller_sale"
+        : "base");
+
+  const resolvedItemPrice =
+    preview?.itemPrice ??
+    (hasAgreedPrice ? agreedThread.agreedPrice! : fallbackEffectivePrice);
+
+  const isSellerSaleApplied =
+    priceSource === "seller_sale" || Boolean(preview?.isSellerSaleApplied);
+  const resolvedSaleEndsAt = preview?.saleEndsAt ?? item.saleEndsAt ?? null;
+  const eventDiscountAmount = preview?.discountAmount ?? 0;
+  const priceAfterEventDiscount = Math.max(
     0,
-    Math.min(maxUsablePoints, Math.floor(Number(pointsInput) || 0)),
+    resolvedItemPrice - eventDiscountAmount,
   );
-  const totalPayable = Math.max(0, effectivePrice - parsedPoints);
+
+  const maxUsablePoints = Math.min(user.wallet.points, priceAfterEventDiscount);
+  const parsedPoints =
+    preview?.pointsUsed ??
+    Math.max(
+      0,
+      Math.min(maxUsablePoints, Math.floor(Number(pointsInput) || 0)),
+    );
+
+  const totalPayable =
+    preview?.totalPaidAmount ??
+    Math.max(0, priceAfterEventDiscount - parsedPoints);
+
   const isBalanceShort =
     paymentMethod === "wallet_balance" && totalPayable > user.wallet.balance;
 
@@ -208,6 +292,9 @@ export function CheckoutPage() {
           recipientName: user.displayName,
         },
         ...(hasAgreedPrice ? { negotiationThreadId: agreedThread.id } : {}),
+        ...(preview?.appliedEventId
+          ? { eventId: preview.appliedEventId }
+          : {}),
       });
 
       await refreshMe();
@@ -268,15 +355,19 @@ export function CheckoutPage() {
                 </div>
                 <div>
                   <div className="checkout-item-title">{item.title}</div>
-                  <div className="checkout-item-meta">
+                  <div className="checkout-item-meta tabular-nums">
                     {formatConditionLabel(item.itemCondition)}
-                    {hasAgreedPrice ? " ・ 交渉合意価格を適用中" : ""}
+                    {priceSource === "negotiation"
+                      ? " ・ 交渉合意価格を優先適用"
+                      : isSellerSaleApplied
+                        ? ` ・ SALE${resolvedSaleEndsAt ? `（〜 ${formatDateTime(resolvedSaleEndsAt)}）` : ""}`
+                        : ""}
                   </div>
                   <div className="checkout-item-price tabular-nums">
-                    {formatPrice(effectivePrice)}
-                    {hasAgreedPrice && effectivePrice !== regularPrice ? (
+                    {formatPrice(resolvedItemPrice)}
+                    {resolvedItemPrice < item.basePrice ? (
                       <span className="item-card__strike tabular-nums">
-                        {formatPrice(regularPrice)}
+                        {formatPrice(item.basePrice)}
                       </span>
                     ) : null}
                   </div>
@@ -390,18 +481,33 @@ export function CheckoutPage() {
             <h2 className="checkout-card__title">お支払い内訳</h2>
 
             <div className="checkout-breakdown">
-              {hasAgreedPrice ? (
+              {priceSource === "negotiation" ? (
                 <>
                   <div className="checkout-breakdown__row">
                     <span>通常価格</span>
                     <span className="tabular-nums">
-                      {formatPrice(regularPrice)}
+                      {formatPrice(item.basePrice)}
                     </span>
                   </div>
                   <div className="checkout-breakdown__row">
-                    <span>交渉合意価格</span>
+                    <span>交渉合意価格（優先適用）</span>
                     <span className="tabular-nums">
-                      {formatPrice(effectivePrice)}
+                      {formatPrice(resolvedItemPrice)}
+                    </span>
+                  </div>
+                </>
+              ) : isSellerSaleApplied ? (
+                <>
+                  <div className="checkout-breakdown__row">
+                    <span>通常価格</span>
+                    <span className="tabular-nums">
+                      {formatPrice(item.basePrice)}
+                    </span>
+                  </div>
+                  <div className="checkout-breakdown__row">
+                    <span>出品者セール価格（SALE）</span>
+                    <span className="tabular-nums">
+                      {formatPrice(resolvedItemPrice)}
                     </span>
                   </div>
                 </>
@@ -409,10 +515,24 @@ export function CheckoutPage() {
                 <div className="checkout-breakdown__row">
                   <span>商品代金</span>
                   <span className="tabular-nums">
-                    {formatPrice(effectivePrice)}
+                    {formatPrice(resolvedItemPrice)}
                   </span>
                 </div>
               )}
+
+              {eventDiscountAmount > 0 ? (
+                <div className="checkout-breakdown__row">
+                  <span>
+                    イベント割引
+                    {preview?.appliedEvent?.title
+                      ? `（${preview.appliedEvent.title}）`
+                      : ""}
+                  </span>
+                  <span className="tabular-nums">
+                    -{formatPrice(eventDiscountAmount)}
+                  </span>
+                </div>
+              ) : null}
 
               <div className="checkout-breakdown__row">
                 <span>ポイント利用</span>
@@ -420,10 +540,21 @@ export function CheckoutPage() {
                   -{formatPrice(parsedPoints)}
                 </span>
               </div>
+
               <div className="checkout-breakdown__total">
                 <span>お支払い金額</span>
                 <span className="tabular-nums">{formatPrice(totalPayable)}</span>
               </div>
+
+              {typeof preview?.estimatedRewardPoints === "number" &&
+              preview.estimatedRewardPoints > 0 ? (
+                <div className="checkout-breakdown__row">
+                  <span>獲得予定ポイント</span>
+                  <span className="tabular-nums">
+                    +{preview.estimatedRewardPoints.toLocaleString("ja-JP")} pt
+                  </span>
+                </div>
+              ) : null}
             </div>
 
             {isBalanceShort ? (

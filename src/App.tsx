@@ -24,6 +24,7 @@ import { PointsPage } from "./pages/PointsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SignupPage } from "./pages/SignupPage";
 import { StaticInfoPage } from "./pages/StaticInfoPage";
+import { SupportPage } from "./pages/SupportPage";
 import { WishlistsPage } from "./pages/WishlistsPage";
 
 export function App() {
@@ -136,6 +137,14 @@ export function App() {
                   element={
                     <RequireAuth>
                       <AgentsPage />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/support"
+                  element={
+                    <RequireAuth>
+                      <SupportPage />
                     </RequireAuth>
                   }
                 />

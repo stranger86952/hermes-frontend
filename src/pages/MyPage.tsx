@@ -223,6 +223,15 @@ export function MyPage() {
           </span>
           <ChevronRightIcon size={16} />
         </Link>
+        <Link to="/support" className="mypage-nav-card">
+          <span>
+            <span className="mypage-nav-card__title">運営への連絡</span>
+            <span className="mypage-nav-card__desc">
+              お問い合わせ作成・対応履歴の確認
+            </span>
+          </span>
+          <ChevronRightIcon size={16} />
+        </Link>
       </section>
 
       <section className="mypage-items-section" aria-label="最近の出品">

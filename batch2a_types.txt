@@ -1,0 +1,1184 @@
+
+=== src/types/api.ts ===
+// File: src/types/api.ts
+
+export interface ApiError {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export interface ApiErrorResponse {
+  error: ApiError;
+}
+
+export interface ListResponse<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+export interface Category {
+  id: number;
+  parentId: number | null;
+  name: string;
+  slug: string;
+  displayOrder: number;
+}
+
+export interface PublicUser {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  bio: string | null;
+  ratingAvg: number;
+  ratingCount: number;
+}
+
+export interface NotificationSettings {
+  orderUpdates: boolean;
+  negotiationMessages: boolean;
+  agentAlerts: boolean;
+  promotions: boolean;
+}
+
+export interface PaymentMethodInfo {
+  brand: string;
+  last4: string;
+  holderName: string;
+  expiry: string;
+}
+
+export interface PrivateProfile {
+  postalCode: string | null;
+  address: string | null;
+  notificationSettings: NotificationSettings | null;
+  paymentMethodInfo: PaymentMethodInfo | null;
+}
+
+export interface UserWallet {
+  balance: number;
+  points: number;
+}
+
+export interface MeResponse {
+  id: string;
+  email: string;
+  role: string;
+  displayName: string;
+  avatarUrl: string | null;
+  bio: string | null;
+  inviteCode: string | null;
+  ratingAvg: number;
+  ratingCount: number;
+  lastLoginAt: string | null;
+  privateProfile: PrivateProfile;
+  wallet: UserWallet;
+}
+
+export interface SignupRequest {
+  displayName: string;
+  email: string;
+  password: string;
+  inviteCode?: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface UpdateProfileRequest {
+  displayName?: string;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  postalCode?: string | null;
+  address?: string | null;
+  notificationSettings?: NotificationSettings;
+  paymentMethodInfo?: PaymentMethodInfo | null;
+}
+
+export interface UploadImageResponse {
+  imageUrl: string;
+  widthPx: number;
+  heightPx: number;
+}
+
+/* Phase 2: 商品・取引・評価 */
+
+export type ItemVisibility = "draft" | "public" | "private" | "deleted";
+export type SaleStatus = "on_sale" | "reserved" | "sold";
+export type ItemCondition = "new" | "like_new" | "good" | "fair" | "poor";
+
+export interface ItemImage {
+  id: string;
+  itemId?: string;
+  imageUrl: string;
+  displayOrder: number;
+  widthPx: number | null;
+  heightPx: number | null;
+  objectBbox?: Record<string, unknown> | null;
+}
+
+export interface ItemImageInput {
+  imageUrl: string;
+  displayOrder: number;
+  widthPx?: number | null;
+  heightPx?: number | null;
+}
+
+export interface ItemSummary {
+  id: string;
+  sellerId?: string;
+  categoryId?: number;
+  categoryName?: string | null;
+  title: string;
+  itemCondition?: string;
+  basePrice: number;
+  salePrice: number | null;
+  saleStartsAt?: string | null;
+  saleEndsAt?: string | null;
+  visibility?: ItemVisibility;
+  saleStatus: SaleStatus;
+  widthMm?: number | null;
+  depthMm?: number | null;
+  heightMm?: number | null;
+  weightG?: number | null;
+  sizeLabel?: string | null;
+  likeCount?: number;
+  thumbnailUrl: string | null;
+  images?: ItemImage[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ItemDetail extends ItemSummary {
+  sellerId: string;
+  categoryId: number;
+  description: string;
+  itemCondition: string;
+  costPrice?: number | null;
+  visibility: ItemVisibility;
+  sizeSource?: string | null;
+  likeCount: number;
+  isLiked: boolean;
+  isWishlisted: boolean;
+  images: ItemImage[];
+  seller?: PublicUser | null;
+}
+
+export type ItemSearchMode = "sql" | "hybrid";
+
+export interface ItemsQueryParams {
+  q?: string;
+  categoryId?: string | number;
+  minPrice?: string | number;
+  maxPrice?: string | number;
+  saleStatus?: string;
+  sellerId?: string;
+  searchMode?: ItemSearchMode;
+  sort?: string;
+  cursor?: string;
+}
+
+export interface CreateItemRequest {
+  title: string;
+  description: string;
+  categoryId: number;
+  itemCondition: string;
+  basePrice: number;
+  visibility: Exclude<ItemVisibility, "deleted">;
+  widthMm?: number | null;
+  depthMm?: number | null;
+  heightMm?: number | null;
+  weightG?: number | null;
+  sizeLabel?: string | null;
+  sizeSource?: string | null;
+  images: ItemImageInput[];
+}
+
+export interface UpdateItemRequest {
+  title?: string;
+  description?: string;
+  categoryId?: number;
+  itemCondition?: string;
+  basePrice?: number;
+  visibility?: Exclude<ItemVisibility, "deleted">;
+  widthMm?: number | null;
+  depthMm?: number | null;
+  heightMm?: number | null;
+  weightG?: number | null;
+  sizeLabel?: string | null;
+  sizeSource?: string | null;
+  images?: ItemImageInput[];
+}
+
+export type PaymentMethod = "wallet_balance" | "mock_card";
+export type ShippingStatus =
+  | "pending_shipment"
+  | "shipped"
+  | "delivered"
+  | "completed"
+  | "cancelled";
+
+export interface ShippingAddressSnapshot {
+  postalCode?: string | null;
+  address?: string | null;
+  recipientName?: string | null;
+}
+
+export interface CreateOrderRequest {
+  itemId: string;
+  paymentMethod: PaymentMethod;
+  pointsToUse: number;
+  shippingAddressSnapshot?: ShippingAddressSnapshot;
+  negotiationThreadId?: string;
+  eventId?: string;
+}
+
+export interface OrderSummary {
+  id: string;
+  itemId: string;
+  itemTitle?: string;
+  itemThumbnailUrl?: string | null;
+  buyerId: string;
+  sellerId: string;
+  paymentMethod: PaymentMethod;
+  itemPrice: number;
+  discountAmount: number;
+  pointsUsed: number;
+  totalPaidAmount: number;
+  platformFeeRate: number;
+  platformFeeAmount: number;
+  sellerPayoutAmount: number;
+  shippingStatus: ShippingStatus;
+  shippingAddressSnapshot: ShippingAddressSnapshot | null;
+  purchasedBy?: string;
+  shippedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  item?: Partial<ItemSummary> | null;
+}
+
+export interface Review {
+  id: string;
+  orderId: string;
+  reviewerId: string;
+  revieweeId: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface OrderDetail extends OrderSummary {
+  buyer?: PublicUser | null;
+  seller?: PublicUser | null;
+  reviews?: Review[];
+  hasReviewed?: boolean;
+}
+
+export interface UpdateOrderStatusRequest {
+  status: "shipped" | "completed" | "cancelled";
+}
+
+export interface CreateReviewRequest {
+  rating: number;
+  comment?: string;
+}
+
+/* Phase 3: 公開コメント・いいね・ウィッシュリスト・二者間交渉・通知 */
+
+export interface LikeResponse {
+  itemId: string;
+  likeCount: number;
+  isLiked: boolean;
+}
+
+export interface ItemCommentUser {
+  id: string;
+  displayName: string;
+  avatarUrl?: string | null;
+}
+
+export interface ItemComment {
+  id: string;
+  itemId: string;
+  userId: string;
+  user?: ItemCommentUser | null;
+  displayName?: string;
+  body: string;
+  isDeleted?: boolean;
+  createdAt: string;
+}
+
+export interface CreateCommentRequest {
+  body: string;
+}
+
+export interface WishlistItem {
+  id: string;
+  itemId: string;
+  addedBy: "user" | "agent" | string;
+  agentTaskId: string | null;
+  note: string | null;
+  createdAt: string;
+  item: ItemSummary;
+}
+
+export interface WishlistListResponse {
+  items: WishlistItem[];
+}
+
+export interface AddWishlistRequest {
+  itemId: string;
+  note?: string;
+}
+
+export type NegotiationThreadStatus =
+  | "open"
+  | "agreed"
+  | "closed"
+  | "cancelled"
+  | string;
+
+export type NegotiationOfferStatus =
+  | "none"
+  | "pending"
+  | "accepted"
+  | "rejected"
+  | null;
+
+export type OfferDecision = "accepted" | "rejected";
+
+export interface NegotiationItemRef {
+  id: string;
+  title: string;
+  thumbnailUrl: string | null;
+  basePrice: number;
+  salePrice?: number | null;
+  saleStatus: SaleStatus;
+}
+
+export interface NegotiationUserRef {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+export interface NegotiationMessage {
+  id: string;
+  threadId: string;
+  senderId: string;
+  senderType: "user" | "agent" | string;
+  body: string;
+  proposedPrice: number | null;
+  offerStatus: NegotiationOfferStatus;
+  createdAt: string;
+}
+
+export interface NegotiationThreadSummary {
+  id: string;
+  itemId: string;
+  buyerId: string;
+  sellerId: string;
+  agreedPrice: number | null;
+  status: NegotiationThreadStatus;
+  item: NegotiationItemRef;
+  counterparty: NegotiationUserRef;
+  latestMessage: NegotiationMessage | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface NegotiationThreadListResponse {
+  items: NegotiationThreadSummary[];
+}
+
+export interface NegotiationThreadDetail {
+  id: string;
+  itemId: string;
+  buyerId: string;
+  sellerId: string;
+  agreedPrice: number | null;
+  status: NegotiationThreadStatus;
+  item: NegotiationItemRef;
+  buyer?: NegotiationUserRef | null;
+  seller?: NegotiationUserRef | null;
+  counterparty?: NegotiationUserRef | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface NegotiationMessagesResponse {
+  thread: NegotiationThreadDetail;
+  items: NegotiationMessage[];
+}
+
+export interface SendNegotiationMessageRequest {
+  body: string;
+  proposedPrice?: number;
+}
+
+export interface RespondOfferRequest {
+  decision: OfferDecision;
+}
+
+export interface RespondOfferResponse {
+  thread: NegotiationThreadDetail;
+  message: NegotiationMessage;
+}
+
+export interface NotificationItem {
+  id: string;
+  userId: string;
+  notificationType: string;
+  title: string;
+  body: string;
+  linkUrl: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationListResponse {
+  items: NotificationItem[];
+  unreadCount: number;
+}
+
+export interface MarkNotificationReadResponse {
+  ok: boolean;
+  notification: NotificationItem;
+  unreadCount: number;
+}
+
+/* Phase 4: AI単一窓口・サイズ推定・サイズ比較・AI設定 */
+
+export type CompareReferenceObject =
+  | "a4_paper"
+  | "clear_file"
+  | "ruler_15cm"
+  | "smartphone"
+  | "pet_bottle_500ml"
+  | "credit_card";
+
+export interface AiSettings {
+  customInstructions: string | null;
+  defaultCompareObject: CompareReferenceObject | string;
+  allowAutoWishlist: boolean;
+  allowAutoNegotiation: boolean;
+  allowAutoPurchase: boolean;
+  maxAutoPurchasePrice: number | null;
+}
+
+export interface UpdateAiSettingsRequest {
+  customInstructions?: string | null;
+  defaultCompareObject?: CompareReferenceObject;
+  allowAutoWishlist?: boolean;
+  allowAutoNegotiation?: boolean;
+  allowAutoPurchase?: boolean;
+  maxAutoPurchasePrice?: number | null;
+}
+
+export interface AiSession {
+  id: string;
+  userId?: string;
+  title: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface AiMessage {
+  id: string;
+  sessionId?: string;
+  role: "user" | "assistant" | string;
+  content: string;
+  attachedImageUrls?: string[] | null;
+  uiAction?: UiAction | UiAction[] | null;
+  uiActions?: UiAction[] | null;
+  createdAt: string;
+}
+
+export interface EstimateSizeRequest {
+  imageUrls: string[];
+  title?: string;
+  description?: string;
+  categoryId?: number;
+}
+
+export interface EstimateSizeResponse {
+  widthMm: number | null;
+  depthMm: number | null;
+  heightMm: number | null;
+  weightG: number | null;
+  sizeLabel: string | null;
+  sizeSource?: string | null;
+  suggestedTitle?: string | null;
+  suggestedDescription?: string | null;
+  suggestedCategoryId?: number | null;
+  suggestedBasePrice?: number | null;
+  reasoning?: string | null;
+}
+
+export type UiActionExecutionMode = "auto" | "confirm";
+
+export interface NavigateUiAction {
+  type: "NAVIGATE";
+  executionMode: UiActionExecutionMode;
+  announcement?: string;
+  payload: {
+    path: string;
+    query?: Record<string, string | number | boolean | undefined>;
+  };
+}
+
+export interface ShowItemCardsUiAction {
+  type: "SHOW_ITEM_CARDS";
+  executionMode: UiActionExecutionMode;
+  announcement?: string;
+  payload: {
+    items: ItemSummary[];
+  };
+}
+
+export interface OpenSizeCompareUiAction {
+  type: "OPEN_SIZE_COMPARE";
+  executionMode: UiActionExecutionMode;
+  announcement?: string;
+  payload: {
+    itemId?: string;
+    title?: string;
+    imageUrl: string | null;
+    widthMm: number | null;
+    depthMm: number | null;
+    heightMm: number | null;
+    referenceObject?: CompareReferenceObject | string | null;
+  };
+}
+
+export interface FillListingFormUiAction {
+  type: "FILL_LISTING_FORM";
+  executionMode: UiActionExecutionMode;
+  announcement?: string;
+  payload: {
+    title?: string;
+    description?: string;
+    categoryId?: number | null;
+    itemCondition?: string;
+    basePrice?: number | null;
+    widthMm?: number | null;
+    depthMm?: number | null;
+    heightMm?: number | null;
+    weightG?: number | null;
+    sizeLabel?: string | null;
+    sizeSource?: string | null;
+    imageUrls?: string[];
+  };
+}
+
+export interface ConfirmActionUiAction {
+  type: "CONFIRM_ACTION";
+  executionMode: UiActionExecutionMode;
+  announcement?: string;
+  payload: {
+    actionType: string;
+    title: string;
+    description: string;
+    apiEndpoint?: string;
+    apiMethod?: "POST" | "PATCH" | "PUT" | "DELETE";
+    apiBody?: Record<string, unknown>;
+    itemId?: string;
+    proposedPrice?: number;
+    body?: string;
+    message?: string;
+  };
+}
+
+export interface ShowToastUiAction {
+  type: "SHOW_TOAST";
+  executionMode: UiActionExecutionMode;
+  announcement?: string;
+  payload: {
+    message: string;
+  };
+}
+
+export type UiAction =
+  | NavigateUiAction
+  | ShowItemCardsUiAction
+  | OpenSizeCompareUiAction
+  | FillListingFormUiAction
+  | ConfirmActionUiAction
+  | ShowToastUiAction;
+
+export interface AiChatRequest {
+  sessionId: string | null;
+  message: string;
+  imageUrls: string[];
+  currentPath: string;
+}
+
+export interface AiChatResponse {
+  sessionId: string;
+  message: string;
+  uiActions: UiAction[];
+}
+
+/* Phase 5: 自律エージェントタスク・実行履歴 */
+
+export type AgentActionMode =
+  | "notify"
+  | "wishlist"
+  | "negotiate"
+  | "auto_purchase"
+  | "purchase"
+  | string;
+
+export interface AgentFilterConditions {
+  categoryId?: number | null;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  maxWidthMm?: number | null;
+  maxDepthMm?: number | null;
+  maxHeightMm?: number | null;
+  itemConditions?: string[] | null;
+}
+
+export interface AgentActionTakenDetail {
+  type?: string;
+  action?: string;
+  itemId?: string;
+  itemTitle?: string;
+  title?: string;
+  message?: string;
+  detail?: string;
+  summary?: string;
+  status?: string;
+  proposedPrice?: number | null;
+  price?: number | null;
+}
+
+export type AgentActionTaken = string | AgentActionTakenDetail;
+
+export interface AgentExecutionLog {
+  id: string;
+  agentTaskId: string;
+  status: string;
+  matchedItemIds: string[] | null;
+  actionsTaken: AgentActionTaken[] | null;
+  summary: string | null;
+  executedAt: string;
+}
+
+export interface AgentTask {
+  id: string;
+  userId?: string;
+  name: string;
+  searchQuery: string;
+  filterConditions: AgentFilterConditions | null;
+  actionMode: AgentActionMode;
+  targetNegotiationPrice: number | null;
+  intervalMinutes: number;
+  isActive: boolean;
+  lastRunAt: string | null;
+  nextRunAt: string | null;
+  lastSummary?: string | null;
+  latestLog?: AgentExecutionLog | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateAgentTaskRequest {
+  name: string;
+  searchQuery: string;
+  filterConditions?: AgentFilterConditions | null;
+  actionMode: AgentActionMode;
+  targetNegotiationPrice?: number | null;
+  intervalMinutes: number;
+  isActive?: boolean;
+}
+
+export interface UpdateAgentTaskRequest {
+  name?: string;
+  searchQuery?: string;
+  filterConditions?: AgentFilterConditions | null;
+  actionMode?: AgentActionMode;
+  targetNegotiationPrice?: number | null;
+  intervalMinutes?: number;
+  isActive?: boolean;
+}
+
+/* Phase 6: イベント・ポイント・友達招待・購入プレビュー */
+
+export interface EventParsedConditions {
+  pointMultiplier?: number | null;
+  minItemPrice?: number | null;
+  categoryId?: number | null;
+  [key: string]: unknown;
+}
+
+export interface Event {
+  id: string;
+  title: string;
+  eventType: string;
+  description: string | null;
+  discountRate: number | null;
+  bonusPoints: number | null;
+  pointMultiplier?: number | null;
+  conditions?: Record<string, unknown> | null;
+  parsedConditions?: EventParsedConditions | null;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  isCurrentlyActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface EventListResponse {
+  items: Event[];
+  nextCursor?: string | null;
+}
+
+export interface WalletTransaction {
+  id: string;
+  userId?: string;
+  currencyType: "points" | "balance" | string;
+  amountDelta: number;
+  reason: string;
+  reasonLabel?: string | null;
+  orderId: string | null;
+  eventId: string | null;
+  eventTitle?: string | null;
+  createdAt: string;
+}
+
+export interface WalletTransactionListResponse {
+  items: WalletTransaction[];
+  nextCursor: string | null;
+}
+
+export interface PointsSummaryResponse {
+  points: number;
+  balance: number;
+  rewardRatePercent: number;
+  activePointMultiplier: number;
+  items: WalletTransaction[];
+  nextCursor: string | null;
+}
+
+export interface ReferralItem {
+  id: string;
+  inviteeId?: string;
+  inviteeDisplayName: string;
+  rewardGranted: boolean;
+  rewardPoints: number;
+  createdAt: string;
+}
+
+export interface ReferralSummaryResponse {
+  inviteCode: string;
+  inviterRewardPoints: number;
+  inviteeRewardPoints: number;
+  invitedCount: number;
+  totalEarnedPoints: number;
+  referrals: ReferralItem[];
+}
+
+export interface OrderPreviewRequest {
+  itemId: string;
+  pointsToUse?: number;
+  negotiationThreadId?: string;
+  eventId?: string;
+}
+
+export interface OrderPreviewResponse {
+  itemPrice: number;
+  discountAmount: number;
+  pointsUsed: number;
+  totalPaidAmount: number;
+  estimatedRewardPoints?: number;
+  appliedEvent?: Event | null;
+  appliedEventId?: string | null;
+}
+=== src/lib/apiClient.ts ===
+// File: src/lib/apiClient.ts
+import type { ApiErrorResponse, UploadImageResponse } from "../types/api";
+
+const API_BASE = "/api/v1";
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details?: Record<string, unknown>;
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: Record<string, unknown>,
+  ) {
+    super(message);
+    this.name = "ApiClientError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+export function isApiClientError(value: unknown): value is ApiClientError {
+  return value instanceof ApiClientError;
+}
+
+type QueryValue = string | number | boolean | null | undefined;
+
+interface RequestOptions {
+  query?: Record<string, QueryValue>;
+  body?: unknown;
+  signal?: AbortSignal;
+}
+
+function buildUrl(path: string, query?: Record<string, QueryValue>): string {
+  const normalizedPath = path.startsWith(API_BASE)
+    ? path
+    : path.startsWith("/")
+      ? `${API_BASE}${path}`
+      : `${API_BASE}/${path}`;
+
+  if (!query) {
+    return normalizedPath;
+  }
+
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null && value !== "") {
+      params.set(key, String(value));
+    }
+  }
+
+  const queryString = params.toString();
+  return queryString ? `${normalizedPath}?${queryString}` : normalizedPath;
+}
+
+function fallbackErrorMessage(status: number): string {
+  switch (status) {
+    case 400:
+      return "入力内容を確認してください。";
+    case 401:
+      return "ログインが必要です。";
+    case 403:
+      return "この操作を行う権限がありません。";
+    case 404:
+      return "対象のデータが見つかりませんでした。";
+    case 409:
+      return "処理が競合しました。最新の状態を確認してください。";
+    default:
+      return "サーバーとの通信中にエラーが発生しました。";
+  }
+}
+
+function isApiErrorResponse(value: unknown): value is ApiErrorResponse {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const maybeError = (value as { error?: unknown }).error;
+  if (typeof maybeError !== "object" || maybeError === null) {
+    return false;
+  }
+  const record = maybeError as Record<string, unknown>;
+  return typeof record.code === "string" && typeof record.message === "string";
+}
+
+async function request<T>(
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const url = buildUrl(path, options.query);
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+
+  let body: BodyInit | undefined;
+  if (options.body instanceof FormData) {
+    body = options.body;
+  } else if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(options.body);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers,
+      body,
+      credentials: "include",
+      signal: options.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new ApiClientError(
+      0,
+      "NETWORK_ERROR",
+      "通信に失敗しました。ネットワーク接続またはサーバー稼働状況を確認してください。",
+    );
+  }
+
+  const rawText = await response.text();
+  let parsed: unknown = undefined;
+  if (rawText) {
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      parsed = undefined;
+    }
+  }
+
+  if (!response.ok) {
+    if (isApiErrorResponse(parsed)) {
+      throw new ApiClientError(
+        response.status,
+        parsed.error.code,
+        parsed.error.message,
+        parsed.error.details,
+      );
+    }
+    throw new ApiClientError(
+      response.status,
+      `HTTP_${response.status}`,
+      fallbackErrorMessage(response.status),
+    );
+  }
+
+  if (response.status === 204 || !rawText) {
+    return undefined as T;
+  }
+
+  return parsed as T;
+}
+
+export async function uploadImage(
+  file: File,
+  signal?: AbortSignal,
+): Promise<UploadImageResponse> {
+  if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
+    throw new ApiClientError(
+      400,
+      "INVALID_IMAGE_TYPE",
+      "JPEG・PNG・WebP形式の画像を選択してください。",
+    );
+  }
+
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new ApiClientError(
+      400,
+      "IMAGE_TOO_LARGE",
+      "画像サイズは3MB以下にしてください。",
+    );
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  return request<UploadImageResponse>("POST", "/uploads/images", {
+    body: formData,
+    signal,
+  });
+}
+
+export const apiClient = {
+  get: <T>(
+    path: string,
+    query?: Record<string, QueryValue>,
+    signal?: AbortSignal,
+  ) => request<T>("GET", path, { query, signal }),
+  post: <T>(path: string, body?: unknown, signal?: AbortSignal) =>
+    request<T>("POST", path, { body, signal }),
+  patch: <T>(path: string, body?: unknown, signal?: AbortSignal) =>
+    request<T>("PATCH", path, { body, signal }),
+  put: <T>(path: string, body?: unknown, signal?: AbortSignal) =>
+    request<T>("PUT", path, { body, signal }),
+  delete: <T>(path: string, signal?: AbortSignal) =>
+    request<T>("DELETE", path, { signal }),
+  uploadImage,
+};
+=== src/lib/formatters.ts ===
+// File: src/lib/formatters.ts
+import type {
+  ItemSummary,
+  ItemVisibility,
+  PaymentMethod,
+  SaleStatus,
+  ShippingStatus,
+} from "../types/api";
+
+export const ITEM_CONDITION_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "new", label: "新品・未使用" },
+  { value: "like_new", label: "未使用に近い" },
+  { value: "good", label: "目立った傷や汚れなし" },
+  { value: "fair", label: "やや傷や汚れあり" },
+  { value: "poor", label: "傷や汚れあり" },
+];
+
+const CONDITION_LABEL_MAP = new Map(
+  ITEM_CONDITION_OPTIONS.map((opt) => [opt.value, opt.label]),
+);
+
+export function formatConditionLabel(condition?: string | null): string {
+  if (!condition) {
+    return "状態未設定";
+  }
+  return CONDITION_LABEL_MAP.get(condition) ?? condition;
+}
+
+export function formatVisibilityLabel(visibility?: ItemVisibility): string {
+  switch (visibility) {
+    case "public":
+      return "公開中";
+    case "draft":
+      return "下書き";
+    case "private":
+      return "非公開";
+    case "deleted":
+      return "削除済み";
+    default:
+      return "公開中";
+  }
+}
+
+export function formatSaleStatusLabel(saleStatus: SaleStatus): string {
+  switch (saleStatus) {
+    case "on_sale":
+      return "販売中";
+    case "reserved":
+      return "取引中";
+    case "sold":
+      return "売り切れ";
+    default:
+      return saleStatus || "販売中";
+  }
+}
+
+export function formatShippingStatusLabel(status: ShippingStatus): string {
+  switch (status) {
+    case "pending_shipment":
+      return "発送待ち";
+    case "shipped":
+      return "発送済み";
+    case "delivered":
+      return "配達済み";
+    case "completed":
+      return "取引完了";
+    case "cancelled":
+      return "キャンセル済み";
+    default:
+      return status || "-";
+  }
+}
+
+export function formatPaymentMethodLabel(method: PaymentMethod): string {
+  switch (method) {
+    case "wallet_balance":
+      return "仮想残高";
+    case "mock_card":
+      return "モックカード";
+    default:
+      return method || "-";
+  }
+}
+
+export function formatPrice(amount: number): string {
+  const safe = typeof amount === "number" && Number.isFinite(amount) ? amount : 0;
+  return `¥${Math.round(safe).toLocaleString("ja-JP")}`;
+}
+
+export function getEffectivePrice(item: {
+  basePrice: number;
+  salePrice: number | null;
+  saleStartsAt?: string | null;
+  saleEndsAt?: string | null;
+}): { currentPrice: number; isOnSale: boolean; discountPercent: number | null } {
+  const now = Date.now();
+  const startsOk =
+    !item.saleStartsAt || new Date(item.saleStartsAt).getTime() <= now;
+  const endsOk = !item.saleEndsAt || new Date(item.saleEndsAt).getTime() >= now;
+
+  const isOnSale =
+    typeof item.salePrice === "number" &&
+    item.salePrice < item.basePrice &&
+    startsOk &&
+    endsOk;
+
+  if (isOnSale && typeof item.salePrice === "number") {
+    const percent = Math.round(
+      ((item.basePrice - item.salePrice) / item.basePrice) * 100,
+    );
+    return {
+      currentPrice: item.salePrice,
+      isOnSale: true,
+      discountPercent: percent > 0 ? percent : null,
+    };
+  }
+
+  return {
+    currentPrice: item.basePrice,
+    isOnSale: false,
+    discountPercent: null,
+  };
+}
+
+export function getPrimaryThumbnailUrl(item: ItemSummary): string | null {
+  if (item.thumbnailUrl) {
+    return item.thumbnailUrl;
+  }
+  if (item.images && item.images.length > 0) {
+    const sorted = [...item.images].sort(
+      (a, b) => a.displayOrder - b.displayOrder,
+    );
+    return sorted[0]?.imageUrl ?? null;
+  }
+  return null;
+}
+
+export function formatCompactDimensions(item: {
+  widthMm?: number | null;
+  depthMm?: number | null;
+  heightMm?: number | null;
+  sizeLabel?: string | null;
+}): string | null {
+  const parts: string[] = [];
+  if (item.sizeLabel) {
+    parts.push(item.sizeLabel);
+  }
+  const dims = [item.widthMm, item.depthMm, item.heightMm].filter(
+    (v): v is number => typeof v === "number" && v > 0,
+  );
+  if (dims.length >= 2) {
+    parts.push(`${dims.join("×")}mm`);
+  }
+  return parts.length > 0 ? parts.join(" ") : null;
+}
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) {
+    return "-";
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return new Intl.DateTimeFormat("ja-JP", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}

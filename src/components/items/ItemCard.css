@@ -104,3 +104,9 @@
   color: var(--text-muted);
   text-decoration: line-through;
 }
+
+.item-card__sale-end {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   formatCompactDimensions,
   formatConditionLabel,
+  formatDateTime,
   formatPrice,
   getEffectivePrice,
   getPrimaryThumbnailUrl,
@@ -35,8 +36,11 @@ export function ItemCard({ item }: ItemCardProps) {
           ? { label: "下書き", variant: "subtle" as const }
           : item.visibility === "private"
             ? { label: "非公開", variant: "subtle" as const }
-            : isOnSale && discountPercent
-              ? { label: `${discountPercent}% OFF`, variant: "subtle" as const }
+            : isOnSale
+              ? {
+                  label: discountPercent ? `SALE ${discountPercent}% OFF` : "SALE",
+                  variant: "subtle" as const,
+                }
               : null;
 
   return (
@@ -80,6 +84,11 @@ export function ItemCard({ item }: ItemCardProps) {
             </span>
           ) : null}
         </div>
+        {isOnSale && item.saleEndsAt ? (
+          <div className="item-card__sale-end tabular-nums">
+            SALE 〜 {formatDateTime(item.saleEndsAt)}
+          </div>
+        ) : null}
       </div>
     </Link>
   );

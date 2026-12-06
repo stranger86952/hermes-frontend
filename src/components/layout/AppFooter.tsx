@@ -47,6 +47,9 @@ export function AppFooter() {
               <Link to="/help" className="app-footer__link">
                 ヘルプ・よくある質問
               </Link>
+              <Link to="/support" className="app-footer__link">
+                お問い合わせ・運営連絡
+              </Link>
               <Link to="/about" className="app-footer__link">
                 運営会社について
               </Link>
