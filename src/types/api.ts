@@ -137,6 +137,7 @@ export interface ItemSummary {
   saleEndsAt?: string | null;
   visibility?: ItemVisibility;
   saleStatus: SaleStatus;
+  displayStatus?: string;
   widthMm?: number | null;
   depthMm?: number | null;
   heightMm?: number | null;

@@ -19,6 +19,7 @@ export function SignupPage() {
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isLoading && user) {
@@ -28,14 +29,24 @@ export function SignupPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
+    setFieldErrors({});
 
-    if (!displayName.trim() || !email.trim() || !password) {
-      setErrorMessage("表示名・メールアドレス・パスワードを入力してください。");
-      return;
+    // すべての入力エラーを集めて項目別に表示する
+    const errors: Record<string, string> = {};
+    if (!displayName.trim()) {
+      errors.displayName = "表示名を入力してください。";
     }
-
-    if (password.length < 8) {
-      setErrorMessage("パスワードは8文字以上で入力してください。");
+    if (!email.trim()) {
+      errors.email = "メールアドレスを入力してください。";
+    }
+    if (!password) {
+      errors.password = "パスワードを入力してください。";
+    } else if (password.length < 8) {
+      errors.password = "パスワードは8文字以上で入力してください。";
+    }
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setErrorMessage("入力内容を確認してください。");
       return;
     }
 
@@ -50,6 +61,18 @@ export function SignupPage() {
       showToast("アカウントを作成しました。", "success");
       navigate("/mypage", { replace: true });
     } catch (err) {
+      // APIが返した項目別エラー (details) を各フィールドへ展開する
+      if (isApiClientError(err) && err.details) {
+        const serverErrors: Record<string, string> = {};
+        for (const [key, value] of Object.entries(err.details)) {
+          if (typeof value === "string") {
+            serverErrors[key] = value;
+          }
+        }
+        if (Object.keys(serverErrors).length > 0) {
+          setFieldErrors(serverErrors);
+        }
+      }
       setErrorMessage(
         isApiClientError(err)
           ? err.message
@@ -83,6 +106,7 @@ export function SignupPage() {
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
             placeholder="例: 田中 太郎"
+            error={fieldErrors.displayName}
             required
           />
 
@@ -94,6 +118,7 @@ export function SignupPage() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
+            error={fieldErrors.email}
             required
           />
 
@@ -105,6 +130,7 @@ export function SignupPage() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             hint="8文字以上で設定してください。"
+            error={fieldErrors.password}
             required
           />
 
@@ -116,6 +142,7 @@ export function SignupPage() {
             value={inviteCode}
             onChange={(event) => setInviteCode(event.target.value)}
             placeholder="お持ちの場合のみ入力"
+            error={fieldErrors.inviteCode}
           />
 
           <Button

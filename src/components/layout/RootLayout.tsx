@@ -240,7 +240,7 @@ export function RootLayout() {
               className="omni-bar__input"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="キーワードで探す、または条件を相談"
+              placeholder="キーワードで探す"
               aria-label="商品を検索またはアシスタントに相談"
             />
             <button

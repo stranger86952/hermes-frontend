@@ -61,7 +61,7 @@ const INITIAL_FORM: ItemFormState = {
   title: "",
   description: "",
   categoryId: "",
-  itemCondition: "good",
+  itemCondition: "",
   basePrice: "",
   visibility: "public",
   widthMm: "",
@@ -103,6 +103,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
   const [draftAppliedNotice, setDraftAppliedNotice] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const showFormError = (message: string) => {
     setErrorMessage(message);
@@ -114,13 +115,6 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
     fetchCategories(controller.signal)
       .then((list) => {
         setCategories(list);
-        if (mode === "create" && list.length > 0) {
-          setForm((prev) =>
-            prev.categoryId
-              ? prev
-              : { ...prev, categoryId: String(list[0].id) },
-          );
-        }
       })
       .catch(() => {});
     return () => controller.abort();
@@ -156,7 +150,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
           title: detail.title,
           description: detail.description,
           categoryId: String(detail.categoryId),
-          itemCondition: detail.itemCondition || "good",
+          itemCondition: detail.itemCondition || "",
           basePrice: String(detail.basePrice),
           visibility:
             detail.visibility === "deleted" ? "private" : detail.visibility,
@@ -407,30 +401,35 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
+    setFieldErrors({});
 
     const parsedCategoryId = Number(form.categoryId);
     const parsedPrice = Number(form.basePrice);
 
+    // すべての入力エラーを集めて項目別に表示する (1件ずつ止めない)
+    const errors: Record<string, string> = {};
     if (form.visibility === "public" && images.length === 0) {
-      showFormError(
-        "公開して出品する場合は、商品画像を1枚以上登録してください。",
-      );
-      return;
+      errors.images =
+        "公開して出品する場合は、商品画像を1枚以上登録してください。";
     }
     if (!form.title.trim()) {
-      showFormError("商品名を入力してください。");
-      return;
+      errors.title = "商品名を入力してください。";
     }
     if (!form.description.trim()) {
-      showFormError("商品の説明を入力してください。");
-      return;
+      errors.description = "商品の説明を入力してください。";
     }
     if (!Number.isInteger(parsedCategoryId) || parsedCategoryId <= 0) {
-      showFormError("カテゴリを選択してください。");
-      return;
+      errors.categoryId = "カテゴリを選択してください。";
+    }
+    if (!form.itemCondition) {
+      errors.itemCondition = "商品の状態を選択してください。";
     }
     if (!Number.isFinite(parsedPrice) || parsedPrice < 100) {
-      showFormError("価格は100円以上の整数で入力してください。");
+      errors.basePrice = "価格は100円以上の整数で入力してください。";
+    }
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      showFormError("入力内容を確認してください。");
       return;
     }
 
@@ -468,6 +467,18 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
       );
       navigate(`/items/${saved.id}`, { replace: true });
     } catch (err) {
+      // APIが返した項目別エラー (details) を各フィールドへ展開する
+      if (isApiClientError(err) && err.details) {
+        const serverErrors: Record<string, string> = {};
+        for (const [key, value] of Object.entries(err.details)) {
+          if (typeof value === "string") {
+            serverErrors[key] = value;
+          }
+        }
+        if (Object.keys(serverErrors).length > 0) {
+          setFieldErrors(serverErrors);
+        }
+      }
       showFormError(
         isApiClientError(err) ? err.message : "商品の保存に失敗しました。",
       );
@@ -568,6 +579,12 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
             </label>
           </div>
 
+          {fieldErrors.images ? (
+            <span className="ui-field__error" role="alert">
+              {fieldErrors.images}
+            </span>
+          ) : null}
+
           {images.length > 0 ? (
             <div className="item-image-grid">
               {images.map((img, index) => (
@@ -647,6 +664,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
               setForm({ ...form, title: event.target.value })
             }
             placeholder="例: チャート式 基礎からの数学I+A 解答編付き"
+            error={fieldErrors.title}
             required
           />
 
@@ -693,6 +711,11 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
                   </option>
                 ))}
               </select>
+              {fieldErrors.categoryId ? (
+                <span className="ui-field__error" role="alert">
+                  {fieldErrors.categoryId}
+                </span>
+              ) : null}
             </div>
 
             <div className="item-form-select-field">
@@ -712,12 +735,18 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
                 }
                 required
               >
+                <option value="">選択してください</option>
                 {ITEM_CONDITION_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
                 ))}
               </select>
+              {fieldErrors.itemCondition ? (
+                <span className="ui-field__error" role="alert">
+                  {fieldErrors.itemCondition}
+                </span>
+              ) : null}
             </div>
           </div>
 
@@ -728,6 +757,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
               setForm({ ...form, description: event.target.value })
             }
             placeholder="使用感、付属品、購入時期などを記載してください。"
+            error={fieldErrors.description}
             required
           />
         </section>
@@ -850,6 +880,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
                 setForm({ ...form, basePrice: event.target.value })
               }
               placeholder="1500"
+              error={fieldErrors.basePrice}
               required
             />
 

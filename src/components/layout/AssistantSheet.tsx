@@ -23,6 +23,7 @@ import {
   SlidersIcon,
 } from "../ui/Icons";
 import { LoadingState, Spinner } from "../ui/Spinner";
+import ReactMarkdown from "react-markdown";
 import "./AssistantSheet.css";
 
 const MAX_CHAT_IMAGES = 4;
@@ -268,7 +269,13 @@ export function AssistantSheet() {
                     ))}
                   </div>
                 ) : null}
-                <span>{msg.content}</span>
+                {msg.role === "assistant" ? (
+                  <div className="assistant-markdown">
+                    <ReactMarkdown>{msg.content}</ReactMarkdown>
+                  </div>
+                ) : (
+                  <span>{msg.content}</span>
+                )}
               </div>
 
               {msg.itemCards && msg.itemCards.length > 0 ? (
@@ -303,6 +310,20 @@ export function AssistantSheet() {
                       </Link>
                     );
                   })}
+                </div>
+              ) : null}
+
+              {msg.navLinks && msg.navLinks.length > 0 ? (
+                <div className="assistant-nav-links">
+                  {msg.navLinks.map((link) => (
+                    <Link
+                      key={link.id}
+                      to={link.path}
+                      className="assistant-nav-link"
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
                 </div>
               ) : null}
 

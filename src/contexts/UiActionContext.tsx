@@ -84,6 +84,12 @@ export interface AssistantFillListingCard {
   status: ActionCardStatus;
 }
 
+export interface AssistantNavLink {
+  id: string;
+  label: string;
+  path: string;
+}
+
 export type AssistantActionCard =
   | AssistantConfirmCard
   | AssistantFillListingCard;
@@ -95,6 +101,7 @@ export interface AssistantMessageItem {
   imageUrls?: string[];
   itemCards?: ItemSummary[];
   actionCards?: AssistantActionCard[];
+  navLinks?: AssistantNavLink[];
 }
 
 interface UiActionContextValue {
@@ -163,13 +170,23 @@ function buildTargetPath(
 function buildInlineVisuals(actions: UiAction[]): {
   itemCards: ItemSummary[];
   actionCards: AssistantActionCard[];
+  navLinks: AssistantNavLink[];
 } {
   const itemCards: ItemSummary[] = [];
   const actionCards: AssistantActionCard[] = [];
+  const navLinks: AssistantNavLink[] = [];
 
   for (const action of actions) {
     if (action.type === "SHOW_ITEM_CARDS" && Array.isArray(action.payload.items)) {
       itemCards.push(...action.payload.items);
+    } else if (action.type === "NAVIGATE") {
+      // AI本文が「ボタンから開けます」と案内しても実物が無い、という不整合を防ぐため
+      // 遷移先リンクをチャット内にも必ず表示する (自動遷移後でも履歴から辿れる)。
+      navLinks.push({
+        id: createLocalId("nav"),
+        label: action.announcement ?? "画面を開く",
+        path: buildTargetPath(action.payload.path, action.payload.query),
+      });
     } else if (action.type === "FILL_LISTING_FORM") {
       actionCards.push({
         id: createLocalId("fill"),
@@ -187,7 +204,7 @@ function buildInlineVisuals(actions: UiAction[]): {
     }
   }
 
-  return { itemCards, actionCards };
+  return { itemCards, actionCards, navLinks };
 }
 
 function extractNegotiationParams(
@@ -321,7 +338,7 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
         const list = await fetchAiSessionMessages(sessionId);
         const mapped: AssistantMessageItem[] = list.map((msg) => {
           const actions = extractMessageUiActions(msg);
-          const { itemCards, actionCards } = buildInlineVisuals(actions);
+          const { itemCards, actionCards, navLinks } = buildInlineVisuals(actions);
           return {
             id: msg.id,
             role: msg.role === "user" ? "user" : "assistant",
@@ -333,6 +350,7 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
                 : undefined,
             itemCards: itemCards.length > 0 ? itemCards : undefined,
             actionCards: actionCards.length > 0 ? actionCards : undefined,
+            navLinks: navLinks.length > 0 ? navLinks : undefined,
           };
         });
         setAssistantMessages(mapped);
@@ -487,8 +505,8 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
   const dispatchUiActions = useCallback(
     (actions: UiAction[]) => {
       executeAutoUiActions(actions);
-      const { itemCards, actionCards } = buildInlineVisuals(actions);
-      if (itemCards.length > 0 || actionCards.length > 0) {
+      const { itemCards, actionCards, navLinks } = buildInlineVisuals(actions);
+      if (itemCards.length > 0 || actionCards.length > 0 || navLinks.length > 0) {
         setAssistantMessages((prev) => [
           ...prev,
           {
@@ -499,6 +517,7 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
               "確認事項があります。",
             itemCards: itemCards.length > 0 ? itemCards : undefined,
             actionCards: actionCards.length > 0 ? actionCards : undefined,
+            navLinks: navLinks.length > 0 ? navLinks : undefined,
           },
         ]);
         setIsAssistantOpen(true);
@@ -553,7 +572,7 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
           }
         }
 
-        const { itemCards, actionCards } = buildInlineVisuals(res.uiActions);
+        const { itemCards, actionCards, navLinks } = buildInlineVisuals(res.uiActions);
         setAssistantMessages((prev) => [
           ...prev,
           {
@@ -562,6 +581,7 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
             content: res.message,
             itemCards: itemCards.length > 0 ? itemCards : undefined,
             actionCards: actionCards.length > 0 ? actionCards : undefined,
+            navLinks: navLinks.length > 0 ? navLinks : undefined,
           },
         ]);
 

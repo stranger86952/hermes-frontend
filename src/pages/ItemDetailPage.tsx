@@ -50,7 +50,9 @@ import type {
   Category,
   ItemComment,
   ItemDetail,
+  ItemVisibility,
   PublicUser,
+  SaleStatus,
 } from "../types/api";
 import "./ItemDetailPage.css";
 
@@ -598,6 +600,17 @@ export function ItemDetailPage() {
     });
   };
 
+  // 表示用ステータスは backend の displayStatus を正とし、無い場合は従来の2軸から導出する
+  const displayStatus =
+    item.displayStatus ??
+    (item.visibility !== "public" ? item.visibility : item.saleStatus);
+  const displayStatusLabel =
+    displayStatus === "draft" ||
+    displayStatus === "private" ||
+    displayStatus === "deleted"
+      ? formatVisibilityLabel(displayStatus as ItemVisibility)
+      : formatSaleStatusLabel(displayStatus as SaleStatus);
+
   const dimensionParts = [
     item.widthMm ? `幅 ${item.widthMm}` : null,
     item.depthMm ? `奥行 ${item.depthMm}` : null,
@@ -651,19 +664,14 @@ export function ItemDetailPage() {
               <span className="item-badge">{categoryLabel}</span>
               <span
                 className={`item-badge ${
-                  item.saleStatus !== "on_sale" ? "item-badge--ink" : ""
+                  displayStatus !== "on_sale" ? "item-badge--ink" : ""
                 }`}
               >
-                {formatSaleStatusLabel(item.saleStatus)}
+                {displayStatusLabel}
               </span>
               {isOnSale ? (
                 <span className="item-badge tabular-nums">
                   {discountPercent ? `SALE ${discountPercent}% OFF` : "SALE"}
-                </span>
-              ) : null}
-              {isOwner ? (
-                <span className="item-badge">
-                  {formatVisibilityLabel(item.visibility)}
                 </span>
               ) : null}
             </div>
@@ -945,11 +953,11 @@ export function ItemDetailPage() {
               <dt>カテゴリ</dt>
               <dd>{categoryLabel}</dd>
 
-              <dt>サイズ表記</dt>
-              <dd>{item.sizeLabel || "未設定"}</dd>
-
-              <dt>寸法</dt>
+              <dt>サイズ</dt>
               <dd className="tabular-nums">
+                表記: {item.sizeLabel || "未設定"}
+                {" ／ "}
+                寸法:{" "}
                 {dimensionParts.length > 0
                   ? `${dimensionParts.join(" × ")} mm`
                   : "未設定"}

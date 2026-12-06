@@ -2,7 +2,8 @@
 .ui-toast-stack {
   position: fixed;
   left: 50%;
-  bottom: var(--space-6);
+  /* 右下のアシスタントボタン (高さ44px + 余白) と重ならないよう上に逃がす */
+  bottom: calc(var(--space-6) + 56px);
   transform: translateX(-50%);
   z-index: 70;
   display: flex;

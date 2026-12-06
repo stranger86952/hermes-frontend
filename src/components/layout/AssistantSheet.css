@@ -520,6 +520,68 @@
   .assistant-sheet {
     right: var(--space-4);
     bottom: var(--space-4);
-    width: calc(100vw - var(--space-8));
+    left: var(--space-4);
+    width: auto;
+    max-height: calc(100dvh - 96px);
   }
+}
+
+/* F1: Markdown描画用スタイル */
+.assistant-markdown {
+  white-space: normal;
+}
+
+.assistant-markdown p {
+  margin: 0 0 var(--space-2);
+}
+
+.assistant-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.assistant-markdown ul,
+.assistant-markdown ol {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-5);
+}
+
+.assistant-markdown li {
+  margin: 2px 0;
+}
+
+.assistant-markdown code {
+  font-size: 12px;
+  background-color: var(--surface-subtle);
+  border-radius: var(--radius-sm);
+  padding: 1px 5px;
+}
+
+.assistant-markdown a {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* F1: NAVIGATE リンクカード */
+.assistant-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.assistant-nav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.assistant-nav-link:hover {
+  background-color: var(--surface-subtle);
 }
