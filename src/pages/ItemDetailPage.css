@@ -459,9 +459,20 @@
 
 /* 購入CTA専用の赤 (戻すときはこの2ルールと className を消すだけ) */
 .ui-btn--primary.item-buy-cta {
-  background-color: #d92d20;
+  background-color: var(--accent);
 }
 
 .ui-btn--primary.item-buy-cta:hover:not(:disabled) {
-  background-color: #b42318;
+  background-color: var(--accent-hover);
+}
+
+.item-badge--link {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.item-badge--link:hover {
+  background-color: var(--surface-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

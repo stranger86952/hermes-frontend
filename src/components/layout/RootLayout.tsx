@@ -19,6 +19,7 @@ import { SizeCompareModal } from "../items/SizeCompareModal";
 import {
   ArrowRightIcon,
   BellIcon,
+  ClockIcon,
   CloseIcon,
   LogOutIcon,
   MessageIcon,
@@ -59,6 +60,32 @@ export function RootLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchInput, setSearchInput] = useState("");
+  const [searchHistory, setSearchHistory] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem("hermes:search-history");
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed)
+        ? parsed
+            .filter((v): v is string => typeof v === "string")
+            .slice(0, 10)
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+
+  const saveSearchHistory = (next: string[]) => {
+    setSearchHistory(next);
+    try {
+      window.localStorage.setItem(
+        "hermes:search-history",
+        JSON.stringify(next),
+      );
+    } catch {
+      // 保存できなくても検索自体は継続できる
+    }
+  };
   const [openMenu, setOpenMenu] = useState<"account" | "notifications" | null>(
     null,
   );
@@ -140,6 +167,12 @@ export function RootLayout() {
   const handleOmniSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = searchInput.trim();
+    if (trimmed) {
+      saveSearchHistory(
+        [trimmed, ...searchHistory.filter((h) => h !== trimmed)].slice(0, 10),
+      );
+      setIsHistoryOpen(false);
+    }
     const isCatalogPath =
       location.pathname === "/" || location.pathname === "/items";
     const params = isCatalogPath
@@ -154,6 +187,28 @@ export function RootLayout() {
 
     const queryString = params.toString();
     navigate(queryString ? `/items?${queryString}` : "/items");
+  };
+
+  const handleSelectHistory = (term: string) => {
+    setSearchInput(term);
+    setIsHistoryOpen(false);
+    saveSearchHistory(
+      [term, ...searchHistory.filter((h) => h !== term)].slice(0, 10),
+    );
+    navigate(`/items?q=${encodeURIComponent(term)}`);
+  };
+
+  const handleRemoveHistory = (term: string) => {
+    saveSearchHistory(searchHistory.filter((h) => h !== term));
+  };
+
+  const handleClearHistory = () => {
+    saveSearchHistory([]);
+    try {
+      window.localStorage.removeItem("hermes:search-history");
+    } catch {
+      // ignore
+    }
   };
 
   const handleHeaderConsultClick = () => {
@@ -232,6 +287,16 @@ export function RootLayout() {
             className="omni-bar"
             role="search"
             onSubmit={handleOmniSubmit}
+            onFocus={() => setIsHistoryOpen(true)}
+            onBlur={(event) => {
+              if (
+                !event.currentTarget.contains(
+                  event.relatedTarget as Node | null,
+                )
+              ) {
+                setIsHistoryOpen(false);
+              }
+            }}
           >
             <span className="omni-bar__icon">
               <SearchIcon size={16} />
@@ -266,6 +331,51 @@ export function RootLayout() {
             >
               <ArrowRightIcon size={14} />
             </button>
+
+            {isHistoryOpen &&
+            searchHistory.filter(
+              (h) =>
+                !searchInput.trim() || h.includes(searchInput.trim()),
+            ).length > 0 ? (
+              <div className="search-history" aria-label="検索履歴">
+                <div className="search-history__head">
+                  <span>検索履歴</span>
+                  <button
+                    type="button"
+                    className="search-history__clear"
+                    onClick={handleClearHistory}
+                  >
+                    すべて削除
+                  </button>
+                </div>
+                {searchHistory
+                  .filter(
+                    (h) =>
+                      !searchInput.trim() ||
+                      h.includes(searchInput.trim()),
+                  )
+                  .map((term) => (
+                    <div key={term} className="search-history__item">
+                      <button
+                        type="button"
+                        className="search-history__term"
+                        onClick={() => handleSelectHistory(term)}
+                      >
+                        <ClockIcon size={13} />
+                        <span>{term}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="search-history__remove"
+                        aria-label={`${term} を履歴から削除`}
+                        onClick={() => handleRemoveHistory(term)}
+                      >
+                        <CloseIcon size={12} />
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            ) : null}
           </form>
 
           <div className="app-header__actions" ref={actionsRef}>
@@ -441,13 +551,6 @@ export function RootLayout() {
                         role="menuitem"
                       >
                         ポイント・友達招待
-                      </Link>
-                      <Link
-                        to="/events"
-                        className="header-dropdown__item"
-                        role="menuitem"
-                      >
-                        イベント・キャンペーン
                       </Link>
                       <Link
                         to="/items?sellerId=me"

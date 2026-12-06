@@ -147,20 +147,22 @@ export function EventDetailPage() {
             </>
           ) : null}
 
-          {multiplier !== null ? (
+          {multiplier !== null ||
+          (typeof event.bonusPoints === "number" && event.bonusPoints > 0) ? (
             <>
-              <dt>ポイント倍率</dt>
+              <dt>ポイント特典</dt>
               <dd className="tabular-nums">
-                取引完了時の獲得ポイントが通常の {multiplier} 倍
-              </dd>
-            </>
-          ) : null}
-
-          {typeof event.bonusPoints === "number" && event.bonusPoints > 0 ? (
-            <>
-              <dt>追加ポイント</dt>
-              <dd className="tabular-nums">
-                +{event.bonusPoints.toLocaleString("ja-JP")} pt 付与
+                {multiplier !== null
+                  ? `取引完了時の獲得ポイントが通常の ${multiplier} 倍`
+                  : null}
+                {multiplier !== null &&
+                typeof event.bonusPoints === "number" &&
+                event.bonusPoints > 0
+                  ? " ／ "
+                  : null}
+                {typeof event.bonusPoints === "number" && event.bonusPoints > 0
+                  ? `追加で +${event.bonusPoints.toLocaleString("ja-JP")} pt 付与`
+                  : null}
               </dd>
             </>
           ) : null}

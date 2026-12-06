@@ -647,7 +647,7 @@ export function ItemDetailPage() {
             )}
           </div>
 
-          {sortedImages.length > 1 ? (
+          {sortedImages.length > 0 ? (
             <div className="item-gallery__thumbs">
               {sortedImages.map((img, index) => (
                 <button
@@ -671,7 +671,13 @@ export function ItemDetailPage() {
         <section className="item-info">
           <div>
             <div className="item-info__badges">
-              <span className="item-badge">{categoryLabel}</span>
+              <Link
+                to={`/items?categoryId=${item.categoryId}`}
+                className="item-badge item-badge--link"
+                title={`${categoryLabel} の商品一覧を見る`}
+              >
+                {categoryLabel}
+              </Link>
               <span
                 className={`item-badge ${
                   displayStatus !== "on_sale" ? "item-badge--ink" : ""
