@@ -54,6 +54,7 @@ import type {
   PublicUser,
   SaleStatus,
 } from "../types/api";
+import { ImageLightbox } from "../components/items/ImageLightbox";
 import "./ItemDetailPage.css";
 
 function toLocalDateTimeInputValue(isoOrDate?: string | Date | null): string {
@@ -81,6 +82,7 @@ export function ItemDetailPage() {
   const [seller, setSeller] = useState<PublicUser | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -638,7 +640,13 @@ export function ItemDetailPage() {
         <section className="item-gallery" aria-label="商品画像">
           <div className="item-gallery__main">
             {activeImage ? (
-              <img src={activeImage.imageUrl} alt={item.title} />
+              <img
+                src={activeImage.imageUrl}
+                alt={item.title}
+                className="item-gallery__main-img"
+                onClick={() => setIsLightboxOpen(true)}
+                title="クリックで拡大表示"
+              />
             ) : (
               <div className="item-gallery__empty">
                 <ImageIcon size={28} />
@@ -667,6 +675,14 @@ export function ItemDetailPage() {
             </div>
           ) : null}
         </section>
+
+        {isLightboxOpen && sortedImages.length > 0 ? (
+          <ImageLightbox
+            images={sortedImages}
+            initialIndex={selectedImageIndex}
+            onClose={() => setIsLightboxOpen(false)}
+          />
+        ) : null}
 
         <section className="item-info">
           <div>

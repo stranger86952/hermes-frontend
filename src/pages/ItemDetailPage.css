@@ -476,3 +476,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.item-gallery__main-img {
+  cursor: zoom-in;
+}

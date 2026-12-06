@@ -529,14 +529,19 @@ export function RootLayout() {
                       role="menu"
                       aria-label="アカウントメニュー"
                     >
-                      <div className="header-dropdown__profile">
+                      <Link
+                        to={`/users/${user.id}`}
+                        className="header-dropdown__profile header-dropdown__profile-link"
+                        role="menuitem"
+                        onClick={() => setOpenMenu(null)}
+                      >
                         <div className="header-dropdown__name">
                           {user.displayName}
                         </div>
                         <div className="header-dropdown__email">
                           {user.email}
                         </div>
-                      </div>
+                      </Link>
 
                       <Link
                         to="/mypage"

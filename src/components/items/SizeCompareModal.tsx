@@ -1,5 +1,6 @@
 // File: src/components/items/SizeCompareModal.tsx
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   COMPARE_OBJECT_OPTIONS,
   resolveCompareReferenceObject,
@@ -24,7 +25,6 @@ export interface SizeCompareModalProps {
   onClose: () => void;
 }
 
-type CompareViewMode = "side" | "overlay";
 
 function ReferenceObjectSvg({
   preset,
@@ -310,7 +310,49 @@ export function SizeCompareModal({
   const [selectedPreset, setSelectedPreset] = useState<CompareReferenceObject>(
     defaultReferenceObject,
   );
-  const [viewMode, setViewMode] = useState<CompareViewMode>("side");
+  const [offsets, setOffsets] = useState<{
+    item: { x: number; y: number };
+    ref: { x: number; y: number };
+  }>({ item: { x: 0, y: 0 }, ref: { x: 0, y: 0 } });
+  const dragRef = useRef<{
+    key: "item" | "ref";
+    startX: number;
+    startY: number;
+    baseX: number;
+    baseY: number;
+  } | null>(null);
+
+  useEffect(() => {
+    setOffsets({ item: { x: 0, y: 0 }, ref: { x: 0, y: 0 } });
+  }, [target, selectedPreset]);
+
+  const makeDragHandlers = (key: "item" | "ref") => ({
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+      dragRef.current = {
+        key,
+        startX: event.clientX,
+        startY: event.clientY,
+        baseX: offsets[key].x,
+        baseY: offsets[key].y,
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+      const drag = dragRef.current;
+      if (!drag || drag.key !== key) {
+        return;
+      }
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      setOffsets((prev) => ({
+        ...prev,
+        [key]: { x: drag.baseX + dx, y: drag.baseY + dy },
+      }));
+    },
+    onPointerUp: () => {
+      dragRef.current = null;
+    },
+  });
 
   useEffect(() => {
     if (!target) {
@@ -364,40 +406,24 @@ export function SizeCompareModal({
   const hasValidDimensions = Boolean(itemWidthMm && itemHeightMm);
 
   const sideMaxW = 540;
-  const sideMaxH = 260;
+  const sideMaxH = 240;
   const sideGap = 28;
-  const overlayMaxW = 460;
-  const overlayMaxH = 280;
+  const CANVAS_H = 320;
 
   let itemW = 0;
   let itemH = 0;
   let refW = 0;
   let refH = 0;
-  let overlayW = 0;
-  let overlayH = 0;
 
   if (hasValidDimensions && itemWidthMm && itemHeightMm) {
-    if (viewMode === "side") {
-      const scale = Math.min(
-        (sideMaxW - sideGap) / (itemWidthMm + refSpec.widthMm),
-        sideMaxH / Math.max(itemHeightMm, refSpec.heightMm),
-      );
-      itemW = Math.max(itemWidthMm * scale, 24);
-      itemH = Math.max(itemHeightMm * scale, 24);
-      refW = Math.max(refSpec.widthMm * scale, 18);
-      refH = Math.max(refSpec.heightMm * scale, 18);
-    } else {
-      const scale = Math.min(
-        overlayMaxW / Math.max(itemWidthMm, refSpec.widthMm),
-        overlayMaxH / Math.max(itemHeightMm, refSpec.heightMm),
-      );
-      itemW = Math.max(itemWidthMm * scale, 24);
-      itemH = Math.max(itemHeightMm * scale, 24);
-      refW = Math.max(refSpec.widthMm * scale, 18);
-      refH = Math.max(refSpec.heightMm * scale, 18);
-      overlayW = Math.max(itemW, refW);
-      overlayH = Math.max(itemH, refH);
-    }
+    const scale = Math.min(
+      (sideMaxW - sideGap) / (itemWidthMm + refSpec.widthMm),
+      sideMaxH / Math.max(itemHeightMm, refSpec.heightMm),
+    );
+    itemW = Math.max(itemWidthMm * scale, 24);
+    itemH = Math.max(itemHeightMm * scale, 24);
+    refW = Math.max(refSpec.widthMm * scale, 18);
+    refH = Math.max(refSpec.heightMm * scale, 18);
   }
 
   const widthRatio =
@@ -473,30 +499,6 @@ export function SizeCompareModal({
               ))}
             </div>
 
-            <div
-              className="size-compare-modes"
-              role="group"
-              aria-label="表示モードの切替"
-            >
-              <button
-                type="button"
-                className={`size-compare-mode-btn ${
-                  viewMode === "side" ? "size-compare-mode-btn--active" : ""
-                }`.trim()}
-                onClick={() => setViewMode("side")}
-              >
-                並べて比較
-              </button>
-              <button
-                type="button"
-                className={`size-compare-mode-btn ${
-                  viewMode === "overlay" ? "size-compare-mode-btn--active" : ""
-                }`.trim()}
-                onClick={() => setViewMode("overlay")}
-              >
-                重ねて比較
-              </button>
-            </div>
           </div>
 
           {!hasValidDimensions || !itemWidthMm || !itemHeightMm ? (
@@ -508,68 +510,25 @@ export function SizeCompareModal({
           ) : (
             <>
               <div className="size-compare-stage">
-                {viewMode === "side" ? (
-                  <div className="size-compare-side">
-                    <figure className="size-compare-figure">
-                      <div
-                        className="size-compare-item-box"
-                        style={{ width: `${itemW}px`, height: `${itemH}px` }}
-                      >
-                        {target.imageUrl ? (
-                          <img
-                            src={target.imageUrl}
-                            alt={target.title ?? "対象商品"}
-                          />
-                        ) : (
-                          <div className="size-compare-item-placeholder">
-                            <ImageIcon size={18} />
-                            <span>商品</span>
-                          </div>
-                        )}
-                      </div>
-                      <figcaption className="size-compare-caption">
-                        <span className="size-compare-caption__name">
-                          対象商品
-                        </span>
-                        <span className="size-compare-caption__dim tabular-nums">
-                          {itemWidthMm} × {itemHeightMm} mm
-                        </span>
-                      </figcaption>
-                    </figure>
-
-                    <figure className="size-compare-figure">
-                      <ReferenceObjectSvg
-                        preset={selectedPreset}
-                        widthPx={refW}
-                        heightPx={refH}
-                        overlay={false}
-                      />
-                      <figcaption className="size-compare-caption">
-                        <span className="size-compare-caption__name">
-                          {refSpec.label}
-                        </span>
-                        <span className="size-compare-caption__dim tabular-nums">
-                          {refSpec.widthMm} × {refSpec.heightMm} mm
-                        </span>
-                      </figcaption>
-                    </figure>
-                  </div>
-                ) : (
-                  <div
-                    className="size-compare-overlay-wrap"
+                <div className="size-compare-canvas">
+                  <figure
+                    className="size-compare-draggable"
                     style={{
-                      width: `${overlayW}px`,
-                      height: `${overlayH}px`,
+                      left: `${16 + offsets.item.x}px`,
+                      top: `${CANVAS_H - itemH - 48 + offsets.item.y}px`,
+                      width: `${itemW}px`,
                     }}
+                    {...makeDragHandlers("item")}
                   >
                     <div
-                      className="size-compare-item-box size-compare-overlay-item"
+                      className="size-compare-item-box"
                       style={{ width: `${itemW}px`, height: `${itemH}px` }}
                     >
                       {target.imageUrl ? (
                         <img
                           src={target.imageUrl}
                           alt={target.title ?? "対象商品"}
+                          draggable={false}
                         />
                       ) : (
                         <div className="size-compare-item-placeholder">
@@ -578,30 +537,62 @@ export function SizeCompareModal({
                         </div>
                       )}
                     </div>
+                    <figcaption className="size-compare-caption">
+                      <span className="size-compare-caption__name">
+                        対象商品
+                      </span>
+                      <span className="size-compare-caption__dim tabular-nums">
+                        {itemWidthMm} × {itemHeightMm} mm
+                      </span>
+                    </figcaption>
+                  </figure>
 
-                    <div className="size-compare-overlay-ref">
-                      <ReferenceObjectSvg
-                        preset={selectedPreset}
-                        widthPx={refW}
-                        heightPx={refH}
-                        overlay
-                      />
-                    </div>
-                  </div>
-                )}
+                  <figure
+                    className="size-compare-draggable"
+                    style={{
+                      left: `${16 + itemW + sideGap + offsets.ref.x}px`,
+                      top: `${CANVAS_H - refH - 48 + offsets.ref.y}px`,
+                      width: `${refW}px`,
+                    }}
+                    {...makeDragHandlers("ref")}
+                  >
+                    <ReferenceObjectSvg
+                      preset={selectedPreset}
+                      widthPx={refW}
+                      heightPx={refH}
+                      overlay={false}
+                    />
+                    <figcaption className="size-compare-caption">
+                      <span className="size-compare-caption__name">
+                        {refSpec.label}
+                      </span>
+                      <span className="size-compare-caption__dim tabular-nums">
+                        {refSpec.widthMm} × {refSpec.heightMm} mm
+                      </span>
+                    </figcaption>
+                  </figure>
+                </div>
 
                 <div className="size-compare-legend tabular-nums">
                   <span>
-                    実寸比率 1:1（
-                    {viewMode === "side"
-                      ? "同一ベースライン配置"
-                      : "左下角を基準に重ね合わせ"}
-                    ）
+                    実寸比率 1:1（ドラッグで移動できます。重ねて大きさを比べられます）
                   </span>
                   <span>
                     比較対象: {refSpec.label}（{refSpec.widthMm} ×{" "}
                     {refSpec.heightMm} mm）
                   </span>
+                  <button
+                    type="button"
+                    className="size-compare-reset"
+                    onClick={() =>
+                      setOffsets({
+                        item: { x: 0, y: 0 },
+                        ref: { x: 0, y: 0 },
+                      })
+                    }
+                  >
+                    位置をリセット
+                  </button>
                 </div>
               </div>
 

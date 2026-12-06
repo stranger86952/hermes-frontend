@@ -636,3 +636,14 @@
   background-color: var(--surface-subtle);
   color: var(--text-primary);
 }
+
+.header-dropdown__profile-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-sm);
+}
+
+.header-dropdown__profile-link:hover {
+  background-color: var(--surface-hover);
+}

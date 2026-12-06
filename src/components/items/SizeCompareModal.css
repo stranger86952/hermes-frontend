@@ -333,3 +333,40 @@
     min-height: 280px;
   }
 }
+
+.size-compare-canvas {
+  position: relative;
+  height: 320px;
+}
+
+.size-compare-draggable {
+  position: absolute;
+  margin: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.size-compare-draggable:active {
+  cursor: grabbing;
+}
+
+.size-compare-draggable img {
+  -webkit-user-drag: none;
+}
+
+.size-compare-reset {
+  border: none;
+  background: none;
+  padding: 2px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.size-compare-reset:hover {
+  color: var(--text-primary);
+}
