@@ -12,12 +12,18 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
-  background-color: var(--surface-subtle);
+  background-color: var(--bg);
   border: 1px solid var(--border);
+  border-left: 3px solid var(--ink);
+  margin-bottom: var(--space-4);
+}
+
+.item-form-ai-bar .item-form-ai-bar__text {
+  flex: 1;
+  min-width: 180px;
 }
 
 .item-form-ai-bar__text {

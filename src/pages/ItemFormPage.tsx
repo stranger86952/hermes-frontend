@@ -11,6 +11,7 @@ import {
   UploadIcon,
 } from "../components/ui/Icons";
 import { Input, Textarea } from "../components/ui/Input";
+import { ImageCropModal } from "../components/items/ImageCropModal";
 import { LoadingState, Spinner } from "../components/ui/Spinner";
 import { useAuth } from "../contexts/AuthContext";
 import { useListingDraft } from "../contexts/ListingDraftContext";
@@ -40,6 +41,8 @@ interface UploadedImageDraft {
   imageUrl: string;
   widthPx: number | null;
   heightPx: number | null;
+  // その場でアップロードした画像は元ファイルを保持し、トリミング編集に使う
+  file?: File;
 }
 
 interface ItemFormState {
@@ -102,6 +105,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
   const [sizeReasoning, setSizeReasoning] = useState<string | null>(null);
   const [draftAppliedNotice, setDraftAppliedNotice] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [cropIndex, setCropIndex] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -297,6 +301,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
           imageUrl: uploaded.imageUrl,
           widthPx: uploaded.widthPx,
           heightPx: uploaded.heightPx,
+          file: compressed,
         });
       }
       setImages((prev) => [...prev, ...uploadedList]);
@@ -396,6 +401,38 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
 
   const handleRemoveImage = (index: number) => {
     setImages((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleCropApply = async (file: File) => {
+    if (cropIndex === null) {
+      return;
+    }
+    const targetIndex = cropIndex;
+    try {
+      const uploaded = await apiClient.uploadImage(file);
+      setImages((prev) =>
+        prev.map((img, idx) =>
+          idx === targetIndex
+            ? {
+                ...img,
+                imageUrl: uploaded.imageUrl,
+                widthPx: uploaded.widthPx,
+                heightPx: uploaded.heightPx,
+                file,
+              }
+            : img,
+        ),
+      );
+      setCropIndex(null);
+      showToast("画像を切り抜いて差し替えました。", "success");
+    } catch (err) {
+      showToast(
+        isApiClientError(err)
+          ? err.message
+          : "切り抜いた画像のアップロードに失敗しました。",
+        "danger",
+      );
+    }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -525,7 +562,14 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
 
         {errorMessage ? (
           <div className="item-form-error" role="alert">
-            {errorMessage}
+            <p className="item-form-error__title">{errorMessage}</p>
+            {Object.keys(fieldErrors).length > 0 ? (
+              <ul className="item-form-error__list">
+                {Object.entries(fieldErrors).map(([key, message]) => (
+                  <li key={key}>{message}</li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
 
@@ -589,7 +633,11 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
             <div className="item-image-grid">
               {images.map((img, index) => (
                 <div key={img.key} className="item-image-tile">
-                  <div className="item-image-tile__frame">
+                  <div
+                    className="item-image-tile__frame item-image-tile__frame--button"
+                    onClick={() => setCropIndex(index)}
+                    title="クリックして切り抜き"
+                  >
                     <img src={img.imageUrl} alt={`商品画像 ${index + 1}`} />
                     {index === 0 ? (
                       <span className="item-image-tile__badge">表紙</span>
@@ -628,22 +676,6 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
             </div>
           ) : null}
 
-          <div className="item-form-ai-bar">
-            <span className="item-form-ai-bar__text">
-              商品画像を1枚以上登録すると、写真から寸法・重量・説明文の候補を自動入力できます。
-            </span>
-            <Button
-              variant="secondary"
-              size="sm"
-              isLoading={isEstimatingSize}
-              loadingLabel="サイズを推定中..."
-              disabled={images.length === 0 || isUploading}
-              onClick={() => void handleEstimateSize()}
-            >
-              <RulerIcon size={14} />
-              <span>写真からサイズを推定する</span>
-            </Button>
-          </div>
         </section>
 
         <section className="item-form-section">
@@ -776,6 +808,24 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
                 寸法（mm）や重量を入力すると購入者が実寸比較で確認しやすくなります。
               </p>
             </div>
+          </div>
+
+          <div className="item-form-ai-bar">
+            <span className="item-form-ai-badge">AI推定</span>
+            <span className="item-form-ai-bar__text">
+              写真からこのセクションの寸法・重量と、説明文の候補を自動入力します。
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              isLoading={isEstimatingSize}
+              loadingLabel="サイズを推定中..."
+              disabled={images.length === 0 || isUploading}
+              onClick={() => void handleEstimateSize()}
+            >
+              <RulerIcon size={14} />
+              <span>写真からサイズを推定する</span>
+            </Button>
           </div>
 
           <div className="item-form-grid-3">
@@ -914,6 +964,16 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
             </div>
           </div>
         </section>
+
+      {cropIndex !== null && images[cropIndex] ? (
+        <ImageCropModal
+          isOpen
+          sourceUrl={images[cropIndex].imageUrl}
+          sourceFile={images[cropIndex].file ?? null}
+          onClose={() => setCropIndex(null)}
+          onApply={handleCropApply}
+        />
+      ) : null}
 
         <div className="item-form-actions">
           <Button

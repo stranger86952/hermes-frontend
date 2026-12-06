@@ -427,8 +427,18 @@ export function ItemDetailPage() {
         "success",
       );
     } catch (err) {
+      // APIの details に項目別の理由 (例: 画像必須) が入っている場合は、
+      // 汎用メッセージではなくそちらを優先して伝える
+      const detailMessage =
+        isApiClientError(err) && err.details
+          ? Object.values(err.details).find((v) => typeof v === "string")
+          : undefined;
       showToast(
-        isApiClientError(err) ? err.message : "公開設定の変更に失敗しました。",
+        typeof detailMessage === "string"
+          ? detailMessage
+          : isApiClientError(err)
+            ? err.message
+            : "公開設定の変更に失敗しました。",
         "danger",
       );
     } finally {
