@@ -1,0 +1,2512 @@
+
+==================== FILE: src/components/auth/RequireAuth.tsx ====================
+// File: src/components/auth/RequireAuth.tsx
+import type { ReactNode } from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import { LoadingState } from "../ui/Spinner";
+
+export function RequireAuth({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth();
+  const location = useLocation();
+
+  if (isLoading) {
+    return <LoadingState message="認証状態を確認しています..." />;
+  }
+
+  if (!user) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    );
+  }
+
+  return <>{children}</>;
+}
+
+==================== FILE: src/components/layout/RootLayout.tsx ====================
+// File: src/components/layout/RootLayout.tsx
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import { useUiActions } from "../../contexts/UiActionContext";
+import { useUnreadNotifications } from "../../hooks/useUnreadNotifications";
+import { isApiClientError } from "../../lib/apiClient";
+import { formatDateTime } from "../../lib/formatters";
+import { fetchNotifications, markNotificationRead } from "../../lib/phase3Api";
+import type { NotificationItem } from "../../types/api";
+import { SizeCompareModal } from "../items/SizeCompareModal";
+import {
+  ArrowRightIcon,
+  BellIcon,
+  CloseIcon,
+  LogOutIcon,
+  MessageIcon,
+  SearchIcon,
+} from "../ui/Icons";
+import { LoadingState } from "../ui/Spinner";
+import { ToastViewport } from "../ui/Toast";
+import { AppFooter } from "./AppFooter";
+import { AssistantSheet } from "./AssistantSheet";
+import hermesLogo from "../../assets/hermes-logo.svg";
+import "./RootLayout.css";
+
+function getInitial(displayName: string, email: string): string {
+  const source = displayName.trim() || email.trim() || "U";
+  return source.charAt(0).toUpperCase();
+}
+
+export function RootLayout() {
+  const { user, isLoading, logout } = useAuth();
+  const {
+    toasts,
+    dismissToast,
+    routeNotice,
+    clearRouteNotice,
+    goBackFromNotice,
+    sizeCompareTarget,
+    defaultCompareObject,
+    closeSizeCompare,
+    toggleAssistant,
+    askAssistantFromHeader,
+    showToast,
+  } = useUiActions();
+  const { unreadCount, setUnreadCount, refreshUnread } = useUnreadNotifications(
+    Boolean(user),
+  );
+
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchInput, setSearchInput] = useState("");
+  const [openMenu, setOpenMenu] = useState<"account" | "notifications" | null>(
+    null,
+  );
+  const [allNotifications, setAllNotifications] = useState<NotificationItem[]>(
+    [],
+  );
+  const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
+  const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
+  const actionsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (location.pathname === "/" || location.pathname === "/items") {
+      const params = new URLSearchParams(location.search);
+      setSearchInput(params.get("q") ?? "");
+    }
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    setOpenMenu(null);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!openMenu) {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        actionsRef.current &&
+        !actionsRef.current.contains(event.target as Node)
+      ) {
+        setOpenMenu(null);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenMenu(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenu]);
+
+  useEffect(() => {
+    if (openMenu !== "notifications" || !user) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const loadAll = async () => {
+      setIsLoadingNotifications(true);
+      try {
+        const res = await fetchNotifications(false, controller.signal);
+        if (!controller.signal.aborted) {
+          setAllNotifications(res.items);
+          setUnreadCount(typeof res?.unreadCount === "number" ? res.unreadCount : Math.max(0, unreadCount - 1));
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setAllNotifications([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingNotifications(false);
+        }
+      }
+    };
+
+    void loadAll();
+    return () => controller.abort();
+  }, [openMenu, user, setUnreadCount]);
+
+  const handleOmniSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = searchInput.trim();
+    const isCatalogPath =
+      location.pathname === "/" || location.pathname === "/items";
+    const params = isCatalogPath
+      ? new URLSearchParams(location.search)
+      : new URLSearchParams();
+
+    if (trimmed) {
+      params.set("q", trimmed);
+    } else {
+      params.delete("q");
+    }
+
+    const queryString = params.toString();
+    navigate(queryString ? `/items?${queryString}` : "/items");
+  };
+
+  const handleHeaderConsultClick = () => {
+    const trimmed = searchInput.trim();
+    if (trimmed) {
+      setSearchInput("");
+      void askAssistantFromHeader(trimmed);
+      return;
+    }
+    toggleAssistant();
+  };
+
+  const handleLogout = async () => {
+    setOpenMenu(null);
+    try {
+      await logout();
+      showToast("ログアウトしました。");
+      navigate("/", { replace: true });
+    } catch (err) {
+      showToast(
+        isApiClientError(err) ? err.message : "ログアウトに失敗しました。",
+        "danger",
+      );
+    }
+  };
+
+  const handleNotificationSelect = async (item: NotificationItem) => {
+    setOpenMenu(null);
+    if (!item.isRead) {
+      try {
+        const res = await markNotificationRead(item.id);
+        setAllNotifications((prev) =>
+          prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)),
+        );
+        setUnreadCount(res.unreadCount);
+      } catch {
+        // 既読化に失敗しても該当画面への遷移自体は継続する
+      }
+    }
+    if (item.linkUrl && item.linkUrl.startsWith("/")) {
+      navigate(item.linkUrl);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    const targets = allNotifications.filter((n) => !n.isRead);
+    if (targets.length === 0 || isMarkingAllRead) {
+      return;
+    }
+
+    setIsMarkingAllRead(true);
+    try {
+      await Promise.allSettled(
+        targets.map((item) => markNotificationRead(item.id)),
+      );
+      setAllNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+      await refreshUnread();
+    } finally {
+      setIsMarkingAllRead(false);
+    }
+  };
+
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    isActive ? "app-nav__link app-nav__link--active" : "app-nav__link";
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="app-header__inner">
+          <Link to="/" className="app-logo" aria-label="Hermes ホーム">
+            <img src={hermesLogo} alt="Hermes" className="app-logo__img" />
+          </Link>
+
+          <form
+            className="omni-bar"
+            role="search"
+            onSubmit={handleOmniSubmit}
+          >
+            <span className="omni-bar__icon">
+              <SearchIcon size={16} />
+            </span>
+            <input
+              type="search"
+              className="omni-bar__input"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="キーワードで探す、または条件を相談"
+              aria-label="商品を検索またはアシスタントに相談"
+            />
+            <button
+              type="button"
+              className="omni-bar__assistant-btn"
+              onClick={handleHeaderConsultClick}
+              aria-label={
+                searchInput.trim()
+                  ? "入力内容をアシスタントに相談"
+                  : "アシスタントを開閉"
+              }
+            >
+              <span className="omni-bar__assistant-icon">
+                <MessageIcon size={14} />
+              </span>
+              <span className="omni-bar__assistant-label">相談</span>
+            </button>
+            <button
+              type="submit"
+              className="omni-bar__submit"
+              aria-label="検索を実行"
+            >
+              <ArrowRightIcon size={14} />
+            </button>
+          </form>
+
+          <div className="app-header__actions" ref={actionsRef}>
+            {isLoading ? (
+              <span className="app-avatar-skeleton" aria-hidden="true" />
+            ) : user ? (
+              <>
+                <nav className="app-nav" aria-label="メインナビゲーション">
+                  <NavLink to="/negotiations" className={navLinkClass}>
+                    交渉
+                  </NavLink>
+                  <NavLink to="/wishlists" className={navLinkClass}>
+                    ほしい物
+                  </NavLink>
+                  <NavLink to="/agents" className={navLinkClass}>
+                    自動探索
+                  </NavLink>
+                </nav>
+
+                <span className="app-header__sep" aria-hidden="true" />
+
+                <div className="app-menu-anchor">
+                  <button
+                    type="button"
+                    className="app-icon-btn"
+                    aria-haspopup="menu"
+                    aria-expanded={openMenu === "notifications"}
+                    onClick={() =>
+                      setOpenMenu((prev) =>
+                        prev === "notifications" ? null : "notifications",
+                      )
+                    }
+                    aria-label={
+                      unreadCount > 0
+                        ? `未読通知 ${unreadCount}件`
+                        : "通知を確認"
+                    }
+                  >
+                    <BellIcon size={17} />
+                    {unreadCount > 0 ? (
+                      <span className="app-icon-btn__dot" aria-hidden="true" />
+                    ) : null}
+                  </button>
+
+                  {openMenu === "notifications" ? (
+                    <div
+                      className="header-dropdown header-dropdown--wide"
+                      role="menu"
+                      aria-label="通知一覧"
+                    >
+                      <div className="header-notif__head">
+                        <span className="tabular-nums">
+                          通知
+                          {unreadCount > 0 ? `（未読 ${unreadCount}件）` : ""}
+                        </span>
+                        {unreadCount > 0 ? (
+                          <button
+                            type="button"
+                            className="header-notif__read-all"
+                            disabled={isMarkingAllRead}
+                            onClick={() => void handleMarkAllRead()}
+                          >
+                            {isMarkingAllRead
+                              ? "更新中..."
+                              : "すべて既読にする"}
+                          </button>
+                        ) : null}
+                      </div>
+
+                      {isLoadingNotifications ? (
+                        <LoadingState
+                          message="通知を読み込んでいます..."
+                          inline
+                        />
+                      ) : allNotifications.length === 0 ? (
+                        <div className="header-notif__empty">
+                          通知はまだありません。
+                        </div>
+                      ) : (
+                        <div className="header-notif__list">
+                          {allNotifications.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              className={`header-notif__item ${
+                                item.isRead ? "" : "header-notif__item--unread"
+                              }`.trim()}
+                              role="menuitem"
+                              onClick={() =>
+                                void handleNotificationSelect(item)
+                              }
+                            >
+                              <div className="header-notif__row">
+                                <span className="header-notif__title-wrap">
+                                  {!item.isRead ? (
+                                    <span
+                                      className="header-notif__unread-dot"
+                                      aria-hidden="true"
+                                    />
+                                  ) : null}
+                                  <span className="header-notif__title">
+                                    {item.title}
+                                  </span>
+                                </span>
+                                <span className="header-notif__time tabular-nums">
+                                  {formatDateTime(item.createdAt)}
+                                </span>
+                              </div>
+                              <span className="header-notif__body">
+                                {item.body}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="app-menu-anchor">
+                  <button
+                    type="button"
+                    className="app-avatar-btn"
+                    aria-haspopup="menu"
+                    aria-expanded={openMenu === "account"}
+                    aria-label="アカウントメニュー"
+                    title={user.displayName}
+                    onClick={() =>
+                      setOpenMenu((prev) =>
+                        prev === "account" ? null : "account",
+                      )
+                    }
+                  >
+                    {user.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={user.displayName}
+                        className="app-avatar-btn__img"
+                      />
+                    ) : (
+                      <span>{getInitial(user.displayName, user.email)}</span>
+                    )}
+                  </button>
+
+                  {openMenu === "account" ? (
+                    <div
+                      className="header-dropdown"
+                      role="menu"
+                      aria-label="アカウントメニュー"
+                    >
+                      <div className="header-dropdown__profile">
+                        <div className="header-dropdown__name">
+                          {user.displayName}
+                        </div>
+                        <div className="header-dropdown__email">
+                          {user.email}
+                        </div>
+                      </div>
+
+                      <Link
+                        to="/mypage"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        マイページ
+                      </Link>
+                      <Link
+                        to="/items?sellerId=me"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        出品管理
+                      </Link>
+                      <Link
+                        to="/orders"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        取引履歴
+                      </Link>
+                      <Link
+                        to="/settings"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        アカウント設定
+                      </Link>
+                      <Link
+                        to="/settings/ai"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        AI設定
+                      </Link>
+
+                      <div className="header-dropdown__mobile-group">
+                        <div className="header-dropdown__divider" />
+                        <Link
+                          to="/negotiations"
+                          className="header-dropdown__item"
+                          role="menuitem"
+                        >
+                          交渉
+                        </Link>
+                        <Link
+                          to="/wishlists"
+                          className="header-dropdown__item"
+                          role="menuitem"
+                        >
+                          ほしい物
+                        </Link>
+                        <Link
+                          to="/agents"
+                          className="header-dropdown__item"
+                          role="menuitem"
+                        >
+                          自動探索
+                        </Link>
+                      </div>
+
+                      <div className="header-dropdown__divider" />
+                      <button
+                        type="button"
+                        className="header-dropdown__item header-dropdown__item--danger"
+                        role="menuitem"
+                        onClick={() => void handleLogout()}
+                      >
+                        <span>ログアウト</span>
+                        <LogOutIcon size={14} />
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
+                <Link to="/sell" className="app-sell-link">
+                  出品する
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="app-nav__link">
+                  ログイン
+                </Link>
+                <Link to="/signup" className="app-signup-link">
+                  新規登録
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="app-main">
+        {routeNotice ? (
+          <div className="route-notice" role="status">
+            <span>{routeNotice.announcement}</span>
+            <div className="route-notice__actions">
+              <button
+                type="button"
+                className="route-notice__back"
+                onClick={goBackFromNotice}
+              >
+                前の画面に戻る
+              </button>
+              <button
+                type="button"
+                className="route-notice__close"
+                onClick={clearRouteNotice}
+                aria-label="通知を閉じる"
+              >
+                <CloseIcon size={14} />
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        <Outlet />
+      </main>
+
+      <AppFooter />
+
+      <AssistantSheet />
+      <SizeCompareModal
+        target={sizeCompareTarget}
+        defaultReferenceObject={defaultCompareObject}
+        onClose={closeSizeCompare}
+      />
+      <ToastViewport toasts={toasts} onDismiss={dismissToast} />
+    </div>
+  );
+}
+
+==================== FILE: src/components/layout/RootLayout.css ====================
+/* File: src/components/layout/RootLayout.css */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg);
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--bg-translucent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-header__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  min-height: 72px;
+  padding: var(--space-3) var(--space-8);
+  display: grid;
+  grid-template-columns: auto minmax(220px, 560px) auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.app-logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.app-logo__img {
+  height: 26px;
+  width: auto;
+  display: block;
+}
+
+.omni-bar {
+  width: 100%;
+  height: 44px;
+  background-color: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  padding: 0 6px 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.omni-bar:focus-within {
+  border-color: var(--ink);
+}
+
+.omni-bar__icon {
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.omni-bar__input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background-color: transparent;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.omni-bar__input::placeholder {
+  color: var(--text-muted);
+}
+
+.omni-bar__input:focus {
+  outline: none;
+}
+
+.omni-bar__assistant-btn {
+  height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+
+.omni-bar__assistant-btn:hover {
+  background-color: var(--surface-subtle);
+}
+
+.omni-bar__assistant-icon {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+}
+
+.omni-bar__submit {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background-color: var(--ink);
+  color: var(--text-on-solid);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.omni-bar__submit:hover {
+  background-color: var(--ink-hover);
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.app-header__sep {
+  width: 1px;
+  height: 18px;
+  background-color: var(--border-strong);
+  margin: 0 var(--space-1);
+  flex-shrink: 0;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.app-nav__link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.app-nav__link:hover,
+.app-nav__link--active {
+  background-color: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.app-sell-link {
+  height: 36px;
+  padding: 0 var(--space-4);
+  margin-left: var(--space-1);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  color: var(--text-on-solid);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.app-sell-link:hover {
+  background-color: var(--accent-hover);
+}
+
+.app-signup-link {
+  height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  color: var(--text-on-solid);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.app-signup-link:hover {
+  background-color: var(--accent-hover);
+}
+
+.app-menu-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.app-icon-btn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-icon-btn:hover,
+.app-icon-btn[aria-expanded="true"] {
+  background-color: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.app-icon-btn__dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+}
+
+.app-avatar-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.app-avatar-btn:hover,
+.app-avatar-btn[aria-expanded="true"] {
+  border-color: var(--ink);
+  color: var(--text-primary);
+}
+
+.app-avatar-btn__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.app-avatar-skeleton {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-subtle);
+}
+
+.header-dropdown {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  width: 248px;
+  background-color: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sheet);
+  padding: var(--space-2);
+  z-index: 40;
+}
+
+.header-dropdown--wide {
+  width: min(360px, calc(100vw - var(--space-8)));
+}
+
+.header-dropdown__profile {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-1);
+}
+
+.header-dropdown__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-dropdown__email {
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-dropdown__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 9px var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.header-dropdown__item:hover {
+  background-color: var(--surface-subtle);
+}
+
+.header-dropdown__item--danger {
+  color: var(--semantic-danger);
+}
+
+.header-dropdown__divider {
+  height: 1px;
+  background-color: var(--border);
+  margin: var(--space-1) 0;
+}
+
+.header-dropdown__mobile-group {
+  display: none;
+}
+
+.header-notif__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.header-notif__read-all {
+  border: none;
+  background-color: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.header-notif__read-all:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.header-notif__empty {
+  padding: var(--space-6) var(--space-3);
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.header-notif__list {
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--space-1);
+}
+
+.header-notif__item {
+  width: 100%;
+  padding: 10px var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.header-notif__item--unread {
+  background-color: var(--surface-subtle);
+}
+
+.header-notif__item:hover {
+  background-color: var(--surface-hover);
+}
+
+.header-notif__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.header-notif__title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.header-notif__unread-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.header-notif__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-notif__time {
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.header-notif__body {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-8) 96px;
+}
+
+.route-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 10px 14px;
+  background-color: var(--surface-subtle);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-6);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.route-notice__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.route-notice__back {
+  background-color: transparent;
+  border: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.route-notice__close {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.route-notice__close:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.page-loading {
+  padding: var(--space-12) 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1024px) {
+  .app-header__inner {
+    grid-template-columns: auto 1fr auto;
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .app-nav,
+  .app-header__sep {
+    display: none;
+  }
+
+  .header-dropdown__mobile-group {
+    display: block;
+  }
+
+  .omni-bar__assistant-label {
+    display: none;
+  }
+
+  .app-main {
+    padding: var(--space-5) var(--space-4) 96px;
+  }
+}
+
+==================== FILE: src/components/layout/AppFooter.tsx ====================
+// File: src/components/layout/AppHeader.tsx
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import { Button } from "../ui/Button";
+import {
+  BellIcon,
+  BookmarkIcon,
+  GiftIcon,
+  MessageIcon,
+  SearchIcon,
+  TagIcon,
+} from "../ui/Icons";
+import "./AppHeader.css";
+
+export function AppHeader() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  const currentQuery =
+    location.pathname === "/" || location.pathname === "/items"
+      ? (searchParams.get("q") ?? "")
+      : "";
+  const [queryDraft, setQueryDraft] = useState(currentQuery);
+
+  useEffect(() => {
+    setQueryDraft(currentQuery);
+  }, [currentQuery]);
+
+  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = queryDraft.trim();
+    if (trimmed) {
+      navigate(`/items?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate("/items");
+    }
+  };
+
+  return (
+    <header className="app-header">
+      <div className="app-header__inner">
+        <Link to="/" className="app-header__brand">
+          Hermes
+        </Link>
+
+        <form
+          className="app-header__search"
+          onSubmit={handleSearchSubmit}
+          role="search"
+        >
+          <SearchIcon size={16} className="app-header__search-icon" />
+          <input
+            type="search"
+            className="app-header__search-input"
+            placeholder="キーワードで商品を探す"
+            aria-label="キーワードで商品を探す"
+            value={queryDraft}
+            onChange={(event) => setQueryDraft(event.target.value)}
+          />
+        </form>
+
+        <nav className="app-header__nav" aria-label="グローバルナビゲーション">
+          <Link to="/events" className="app-header__nav-link">
+            <TagIcon size={15} />
+            <span>イベント</span>
+          </Link>
+
+          {user ? (
+            <>
+              <Link
+                to="/points"
+                className="app-header__nav-link tabular-nums"
+                title="ポイント・友達招待"
+              >
+                <GiftIcon size={15} />
+                <span>{user.wallet.points.toLocaleString("ja-JP")} pt</span>
+              </Link>
+
+              <Link
+                to="/wishlist"
+                className="app-header__icon-link"
+                aria-label="ウィッシュリスト"
+                title="ウィッシュリスト"
+              >
+                <BookmarkIcon size={17} />
+              </Link>
+
+              <Link
+                to="/negotiations"
+                className="app-header__icon-link"
+                aria-label="交渉メッセージ"
+                title="交渉メッセージ"
+              >
+                <MessageIcon size={17} />
+              </Link>
+
+              <Link
+                to="/notifications"
+                className="app-header__icon-link"
+                aria-label="通知"
+                title="通知"
+              >
+                <BellIcon size={17} />
+              </Link>
+
+              <Link to="/agents" className="app-header__nav-link">
+                <span>エージェント</span>
+              </Link>
+
+              <Link to="/mypage" className="app-header__nav-link">
+                <span>マイページ</span>
+              </Link>
+
+              <Link to="/sell">
+                <Button variant="accent" size="sm">
+                  出品する
+                </Button>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/login">
+                <Button variant="ghost" size="sm">
+                  ログイン
+                </Button>
+              </Link>
+              <Link to="/signup">
+                <Button variant="primary" size="sm">
+                  新規登録
+                </Button>
+              </Link>
+            </>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+==================== FILE: src/components/layout/AssistantSheet.tsx ====================
+// File: src/components/layout/AssistantSheet.tsx
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import { useUiActions } from "../../contexts/UiActionContext";
+import { apiClient, isApiClientError } from "../../lib/apiClient";
+import {
+  formatConditionLabel,
+  formatPrice,
+  getEffectivePrice,
+  getPrimaryThumbnailUrl,
+} from "../../lib/formatters";
+import { compressImageForUpload } from "../../lib/imageCompressor";
+import { Button } from "../ui/Button";
+import {
+  ArrowUpIcon,
+  ClockIcon,
+  CloseIcon,
+  ImageIcon,
+  MessageIcon,
+  PlusIcon,
+  SlidersIcon,
+} from "../ui/Icons";
+import { LoadingState, Spinner } from "../ui/Spinner";
+import "./AssistantSheet.css";
+
+const MAX_CHAT_IMAGES = 4;
+
+export function AssistantSheet() {
+  const { user } = useAuth();
+  const {
+    isAssistantOpen,
+    openAssistant,
+    closeAssistant,
+    sessions,
+    activeSessionId,
+    isLoadingSessions,
+    isLoadingHistory,
+    assistantMessages,
+    isAssistantSending,
+    selectSession,
+    startNewSession,
+    sendAssistantMessage,
+    executeActionCard,
+    dismissActionCard,
+    showToast,
+  } = useUiActions();
+
+  const [draft, setDraft] = useState("");
+  const [attachedImageUrls, setAttachedImageUrls] = useState<string[]>([]);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isSessionsOpen, setIsSessionsOpen] = useState(false);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (isAssistantOpen && bodyRef.current) {
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+    }
+  }, [assistantMessages, isAssistantSending, isAssistantOpen]);
+
+  const handleAttachImages = async (event: ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (selectedFiles.length === 0) {
+      return;
+    }
+
+    if (!user) {
+      showToast("画像を添付するにはログインが必要です。", "danger");
+      return;
+    }
+
+    const remaining = MAX_CHAT_IMAGES - attachedImageUrls.length;
+    if (remaining <= 0) {
+      showToast(`画像は最大${MAX_CHAT_IMAGES}枚まで添付できます。`);
+      return;
+    }
+
+    setIsUploadingImage(true);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of selectedFiles.slice(0, remaining)) {
+        const compressed = await compressImageForUpload(file);
+        const uploaded = await apiClient.uploadImage(compressed);
+        uploadedUrls.push(uploaded.imageUrl);
+      }
+      setAttachedImageUrls((prev) => [...prev, ...uploadedUrls]);
+    } catch (err) {
+      showToast(
+        isApiClientError(err)
+          ? err.message
+          : "画像のアップロードに失敗しました。",
+        "danger",
+      );
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (
+      (!draft.trim() && attachedImageUrls.length === 0) ||
+      isAssistantSending ||
+      isUploadingImage
+    ) {
+      return;
+    }
+
+    const text = draft;
+    const urls = [...attachedImageUrls];
+    setDraft("");
+    setAttachedImageUrls([]);
+    setIsSessionsOpen(false);
+    await sendAssistantMessage(text, urls);
+  };
+
+  if (!isAssistantOpen) {
+    return (
+      <button
+        type="button"
+        className="assistant-launcher"
+        onClick={openAssistant}
+        aria-label="アシスタントを開く"
+      >
+        <span className="assistant-launcher__icon">
+          <MessageIcon size={15} />
+        </span>
+        <span>アシスタント</span>
+      </button>
+    );
+  }
+
+  return (
+    <aside className="assistant-sheet" aria-label="アシスタント">
+      <div className="assistant-sheet__head">
+        <span className="assistant-sheet__title">
+          <span className="assistant-sheet__dot" aria-hidden="true" />
+          <span>アシスタント</span>
+        </span>
+        <div className="assistant-sheet__head-actions">
+          {user ? (
+            <>
+              <button
+                type="button"
+                className={`assistant-sheet__pill-btn ${
+                  isSessionsOpen ? "assistant-sheet__pill-btn--active" : ""
+                }`.trim()}
+                onClick={() => setIsSessionsOpen((prev) => !prev)}
+                aria-label="会話履歴を開く"
+                aria-expanded={isSessionsOpen}
+              >
+                <ClockIcon size={13} />
+                <span className="tabular-nums">
+                  履歴{sessions.length > 0 ? ` ${sessions.length}` : ""}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="assistant-sheet__pill-btn"
+                onClick={() => {
+                  startNewSession();
+                  setIsSessionsOpen(false);
+                }}
+                aria-label="新しい会話を始める"
+              >
+                <PlusIcon size={13} />
+                <span>新規</span>
+              </button>
+              <Link
+                to="/settings/ai"
+                className="assistant-sheet__icon-btn"
+                aria-label="AI設定を開く"
+                title="AI設定"
+              >
+                <SlidersIcon size={15} />
+              </Link>
+            </>
+          ) : null}
+          <button
+            type="button"
+            className="assistant-sheet__icon-btn"
+            onClick={closeAssistant}
+            aria-label="アシスタントを閉じる"
+          >
+            <CloseIcon size={16} />
+          </button>
+        </div>
+      </div>
+
+      {isSessionsOpen && user ? (
+        <div className="assistant-sessions-panel" aria-label="会話履歴一覧">
+          <div className="assistant-sessions-panel__label">過去の会話</div>
+          {isLoadingSessions ? (
+            <LoadingState message="履歴を読み込んでいます..." inline />
+          ) : sessions.length === 0 ? (
+            <div className="assistant-sessions-panel__empty">
+              保存された会話履歴はまだありません。
+            </div>
+          ) : (
+            sessions.map((session) => (
+              <button
+                key={session.id}
+                type="button"
+                className={`assistant-session-item ${
+                  session.id === activeSessionId
+                    ? "assistant-session-item--active"
+                    : ""
+                }`.trim()}
+                onClick={() => {
+                  setIsSessionsOpen(false);
+                  void selectSession(session.id);
+                }}
+              >
+                <span className="assistant-session-item__title">
+                  {session.title || "無題の会話"}
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      ) : null}
+
+      <div className="assistant-sheet__body" ref={bodyRef}>
+        {isLoadingHistory ? (
+          <LoadingState message="会話を復元しています..." inline />
+        ) : assistantMessages.length === 0 ? (
+          <div className="assistant-sheet__empty-wrap">
+            <p className="assistant-sheet__empty">
+              商品の絞り込み、実寸サイズの確認、写真からの出品下書き作成、値下げ交渉の相談まで自然な言葉で依頼できます。
+            </p>
+            {user && sessions.length > 0 ? (
+              <div className="assistant-recent">
+                <div className="assistant-recent__label">最近の会話から再開</div>
+                {sessions.slice(0, 3).map((session) => (
+                  <button
+                    key={session.id}
+                    type="button"
+                    className="assistant-recent__item"
+                    onClick={() => void selectSession(session.id)}
+                  >
+                    {session.title || "無題の会話"}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          assistantMessages.map((msg) => (
+            <div key={msg.id} className="assistant-turn-group">
+              <div
+                className={
+                  msg.role === "user"
+                    ? "assistant-turn--user"
+                    : "assistant-turn--assistant"
+                }
+              >
+                {msg.imageUrls && msg.imageUrls.length > 0 ? (
+                  <div className="assistant-turn__images">
+                    {msg.imageUrls.map((url) => (
+                      <img
+                        key={url}
+                        src={url}
+                        alt="添付画像"
+                        className="assistant-turn__thumb"
+                      />
+                    ))}
+                  </div>
+                ) : null}
+                <span>{msg.content}</span>
+              </div>
+
+              {msg.itemCards && msg.itemCards.length > 0 ? (
+                <div className="assistant-inline-items">
+                  {msg.itemCards.map((item) => {
+                    const thumb = getPrimaryThumbnailUrl(item);
+                    const { currentPrice } = getEffectivePrice(item);
+                    return (
+                      <Link
+                        key={item.id}
+                        to={`/items/${item.id}`}
+                        className="assistant-mini-card"
+                      >
+                        <div className="assistant-mini-card__thumb">
+                          {thumb ? (
+                            <img src={thumb} alt={item.title} />
+                          ) : (
+                            <ImageIcon size={16} />
+                          )}
+                        </div>
+                        <div className="assistant-mini-card__meta">
+                          <span className="assistant-mini-card__title">
+                            {item.title}
+                          </span>
+                          <span className="assistant-mini-card__sub">
+                            {formatConditionLabel(item.itemCondition)}
+                          </span>
+                          <span className="assistant-mini-card__price tabular-nums">
+                            {formatPrice(currentPrice)}
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {msg.actionCards?.map((card) => (
+                <div key={card.id} className="assistant-confirm-card">
+                  <div className="assistant-confirm-card__meta">
+                    <strong className="assistant-confirm-card__title">
+                      {card.kind === "fill_listing_form"
+                        ? "出品フォームへの下書き反映"
+                        : card.payload.title}
+                    </strong>
+                    <span>
+                      {card.kind === "fill_listing_form"
+                        ? `${card.payload.title ? `「${card.payload.title}」` : "推定された商品情報"}を出品画面の入力欄にセットします。`
+                        : card.payload.description}
+                    </span>
+                  </div>
+
+                  {card.kind === "confirm_action" && card.errorMessage ? (
+                    <div className="assistant-confirm-card__error" role="alert">
+                      {card.errorMessage}
+                    </div>
+                  ) : null}
+
+                  {card.status === "done" ? (
+                    <div className="assistant-confirm-card__done">
+                      <span>
+                        {card.kind === "fill_listing_form"
+                          ? "出品フォームへ反映済み"
+                          : "送信済み"}
+                      </span>
+                      {card.kind === "confirm_action" && card.resultLinkPath ? (
+                        <Link
+                          to={card.resultLinkPath}
+                          className="assistant-confirm-card__link"
+                        >
+                          {card.resultLinkLabel ?? "詳細を開く"}
+                        </Link>
+                      ) : null}
+                    </div>
+                  ) : card.status === "dismissed" ? (
+                    <div className="assistant-confirm-card__dismissed">
+                      キャンセルしました
+                    </div>
+                  ) : (
+                    <div className="assistant-confirm-card__actions">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        className="assistant-confirm-card__primary"
+                        isLoading={card.status === "executing"}
+                        onClick={() => void executeActionCard(msg.id, card.id)}
+                      >
+                        {card.kind === "fill_listing_form"
+                          ? "出品フォームに反映して移動する"
+                          : "送信する"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={card.status === "executing"}
+                        onClick={() => dismissActionCard(msg.id, card.id)}
+                      >
+                        やめる
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ))
+        )}
+
+        {isAssistantSending ? (
+          <div className="assistant-typing">
+            <Spinner size="sm" label="応答を作成中" />
+            <span>考えています...</span>
+          </div>
+        ) : null}
+      </div>
+
+      {attachedImageUrls.length > 0 ? (
+        <div className="assistant-attachments" aria-label="添付画像プレビュー">
+          {attachedImageUrls.map((url) => (
+            <div key={url} className="assistant-attachment-chip">
+              <img src={url} alt="添付予定の画像" />
+              <button
+                type="button"
+                className="assistant-attachment-chip__remove"
+                aria-label="添付画像を削除"
+                onClick={() =>
+                  setAttachedImageUrls((prev) =>
+                    prev.filter((item) => item !== url),
+                  )
+                }
+              >
+                <CloseIcon size={11} />
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <form className="assistant-sheet__form" onSubmit={handleSubmit}>
+        <label
+          className="assistant-sheet__attach-btn"
+          title="画像を添付"
+          aria-label="画像を添付"
+        >
+          {isUploadingImage ? (
+            <Spinner size="sm" label="画像アップロード中" />
+          ) : (
+            <ImageIcon size={16} />
+          )}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            className="sr-only"
+            disabled={
+              isUploadingImage ||
+              isAssistantSending ||
+              attachedImageUrls.length >= MAX_CHAT_IMAGES
+            }
+            onChange={(event) => void handleAttachImages(event)}
+          />
+        </label>
+
+        <input
+          type="text"
+          className="assistant-sheet__input"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder="条件の絞り込みやサイズ比較、出品を相談..."
+          aria-label="アシスタントへのメッセージ"
+          disabled={isAssistantSending}
+        />
+
+        <button
+          type="submit"
+          className="assistant-sheet__send"
+          disabled={
+            (!draft.trim() && attachedImageUrls.length === 0) ||
+            isAssistantSending ||
+            isUploadingImage
+          }
+          aria-label="送信"
+        >
+          {isAssistantSending ? (
+            <Spinner size="sm" label="送信中" />
+          ) : (
+            <ArrowUpIcon size={14} />
+          )}
+        </button>
+      </form>
+    </aside>
+  );
+}
+
+==================== FILE: src/components/ui/Icons.tsx ====================
+// File: src/components/ui/Icons.tsx
+import type { SVGProps } from "react";
+
+type IconProps = SVGProps<SVGSVGElement> & {
+  size?: number;
+};
+
+function BaseIcon({ size = 16, children, ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function SearchIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.5-3.5" />
+    </BaseIcon>
+  );
+}
+
+export function ArrowRightIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M5 12h14" />
+      <path d="M13 6l6 6-6 6" />
+    </BaseIcon>
+  );
+}
+
+export function ArrowLeftIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M19 12H5" />
+      <path d="M11 6l-6 6 6 6" />
+    </BaseIcon>
+  );
+}
+
+export function ArrowUpIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M12 19V5" />
+      <path d="M6 11l6-6 6 6" />
+    </BaseIcon>
+  );
+}
+
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M15 18l-6-6 6-6" />
+    </BaseIcon>
+  );
+}
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M9 18l6-6-6-6" />
+    </BaseIcon>
+  );
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M6 9l6 6 6-6" />
+    </BaseIcon>
+  );
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M18 6L6 18" />
+      <path d="M6 6l12 12" />
+    </BaseIcon>
+  );
+}
+
+export function BellIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </BaseIcon>
+  );
+}
+
+export function MessageIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z" />
+    </BaseIcon>
+  );
+}
+
+export function UploadIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M12 16V4" />
+      <path d="M7 9l5-5 5 5" />
+      <path d="M4 20h16" />
+    </BaseIcon>
+  );
+}
+
+export function CopyIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </BaseIcon>
+  );
+}
+
+export function LogOutIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="M16 17l5-5-5-5" />
+      <path d="M21 12H9" />
+    </BaseIcon>
+  );
+}
+
+export function ImageIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="8.5" cy="9.5" r="1.5" />
+      <path d="M21 16l-5-5-4 4-2-2-5 5" />
+    </BaseIcon>
+  );
+}
+
+export function TrashIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M3 6h18" />
+      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+      <path d="M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14" />
+    </BaseIcon>
+  );
+}
+
+export function EditIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+    </BaseIcon>
+  );
+}
+
+export function StarIcon({
+  filled = false,
+  ...props
+}: IconProps & { filled?: boolean }) {
+  return (
+    <BaseIcon {...props}>
+      <path
+        d="M12 2.8l2.85 5.77 6.37.93-4.61 4.49 1.09 6.35L12 17.34l-5.7 3 1.09-6.35-4.61-4.49 6.37-.93L12 2.8z"
+        fill={filled ? "currentColor" : "none"}
+      />
+    </BaseIcon>
+  );
+}
+
+export function HeartIcon({
+  filled = false,
+  ...props
+}: IconProps & { filled?: boolean }) {
+  return (
+    <BaseIcon {...props}>
+      <path
+        d="M12 20.5S4 15.2 4 9.5A4.5 4.5 0 0 1 12 6.7 4.5 4.5 0 0 1 20 9.5c0 5.7-8 11-8 11z"
+        fill={filled ? "currentColor" : "none"}
+      />
+    </BaseIcon>
+  );
+}
+
+export function BookmarkIcon({
+  filled = false,
+  ...props
+}: IconProps & { filled?: boolean }) {
+  return (
+    <BaseIcon {...props}>
+      <path
+        d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z"
+        fill={filled ? "currentColor" : "none"}
+      />
+    </BaseIcon>
+  );
+}
+
+export function PackageIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3L12 2.5z" />
+      <path d="M12 12l8.5-4.7" />
+      <path d="M12 12v9.5" />
+      <path d="M12 12L3.5 7.3" />
+    </BaseIcon>
+  );
+}
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </BaseIcon>
+  );
+}
+
+export function RulerIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M16.5 3.5l4 4L7.5 20.5l-4-4L16.5 3.5z" />
+      <path d="M14 6l2 2" />
+      <path d="M11 9l2 2" />
+      <path d="M8 12l2 2" />
+    </BaseIcon>
+  );
+}
+
+export function SlidersIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M4 7h16" />
+      <path d="M4 17h16" />
+      <circle cx="9" cy="7" r="2" fill="var(--bg)" />
+      <circle cx="15" cy="17" r="2" fill="var(--bg)" />
+    </BaseIcon>
+  );
+}
+
+export function PlusIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </BaseIcon>
+  );
+}
+
+export function ClockIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </BaseIcon>
+  );
+}
+
+export function PlayIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <polygon points="7 5 19 12 7 19 7 5" />
+    </BaseIcon>
+  );
+}
+
+==================== FILE: src/components/ui/Button.tsx ====================
+// File: src/components/ui/Button.tsx
+import type { ButtonHTMLAttributes } from "react";
+import { Spinner } from "./Spinner";
+import "./Button.css";
+
+export type ButtonVariant =
+  | "primary"
+  | "accent"
+  | "secondary"
+  | "ghost"
+  | "danger";
+
+export type ButtonSize = "sm" | "md" | "lg";
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  pill?: boolean;
+  fullWidth?: boolean;
+  isLoading?: boolean;
+  loadingLabel?: string;
+}
+
+export function Button({
+  variant = "primary",
+  size = "md",
+  pill = false,
+  fullWidth = false,
+  isLoading = false,
+  loadingLabel,
+  disabled,
+  className = "",
+  type = "button",
+  children,
+  ...props
+}: ButtonProps) {
+  const classes = [
+    "ui-btn",
+    `ui-btn--${variant}`,
+    `ui-btn--${size}`,
+    pill ? "ui-btn--pill" : "",
+    fullWidth ? "ui-btn--full" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <button
+      type={type}
+      className={classes}
+      disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
+      {...props}
+    >
+      {isLoading ? (
+        <>
+          <Spinner size="sm" label="処理中" />
+          <span>{loadingLabel ?? children}</span>
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  );
+}
+
+==================== FILE: src/components/ui/Input.tsx ====================
+// File: src/components/ui/Input.tsx
+import { useId } from "react";
+import type { InputHTMLAttributes, TextareaHTMLAttributes } from "react";
+import "./Input.css";
+
+interface FieldBaseProps {
+  label?: string;
+  optionalLabel?: string;
+  hideRequiredLabel?: boolean;
+  hint?: string;
+  error?: string;
+  tabularNums?: boolean;
+}
+
+export type InputProps = FieldBaseProps &
+  InputHTMLAttributes<HTMLInputElement>;
+
+export function Input({
+  label,
+  optionalLabel,
+  hideRequiredLabel = false,
+  hint,
+  error,
+  tabularNums = false,
+  required,
+  id,
+  className = "",
+  ...props
+}: InputProps) {
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+
+  const controlClasses = [
+    "ui-field__control",
+    error ? "ui-field__control--error" : "",
+    tabularNums ? "tabular-nums" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className="ui-field">
+      {label ? (
+        <label className="ui-field__label" htmlFor={fieldId}>
+          <span>{label}</span>
+          {required && !hideRequiredLabel ? (
+            <span className="ui-field__required">必須</span>
+          ) : optionalLabel ? (
+            <span className="ui-field__optional">{optionalLabel}</span>
+          ) : null}
+        </label>
+      ) : null}
+      <input
+        id={fieldId}
+        required={required}
+        className={controlClasses}
+        aria-invalid={error ? true : undefined}
+        {...props}
+      />
+      {error ? (
+        <span className="ui-field__error" role="alert">
+          {error}
+        </span>
+      ) : hint ? (
+        <span className="ui-field__hint">{hint}</span>
+      ) : null}
+    </div>
+  );
+}
+
+export type TextareaProps = FieldBaseProps &
+  TextareaHTMLAttributes<HTMLTextAreaElement>;
+
+export function Textarea({
+  label,
+  optionalLabel,
+  hideRequiredLabel = false,
+  hint,
+  error,
+  tabularNums = false,
+  required,
+  id,
+  className = "",
+  ...props
+}: TextareaProps) {
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+
+  const controlClasses = [
+    "ui-field__control",
+    "ui-field__control--textarea",
+    error ? "ui-field__control--error" : "",
+    tabularNums ? "tabular-nums" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className="ui-field">
+      {label ? (
+        <label className="ui-field__label" htmlFor={fieldId}>
+          <span>{label}</span>
+          {required && !hideRequiredLabel ? (
+            <span className="ui-field__required">必須</span>
+          ) : optionalLabel ? (
+            <span className="ui-field__optional">{optionalLabel}</span>
+          ) : null}
+        </label>
+      ) : null}
+      <textarea
+        id={fieldId}
+        required={required}
+        className={controlClasses}
+        aria-invalid={error ? true : undefined}
+        {...props}
+      />
+      {error ? (
+        <span className="ui-field__error" role="alert">
+          {error}
+        </span>
+      ) : hint ? (
+        <span className="ui-field__hint">{hint}</span>
+      ) : null}
+    </div>
+  );
+}
+
+==================== FILE: src/components/ui/Spinner.tsx ====================
+// File: src/components/ui/Spinner.tsx
+import "./Spinner.css";
+
+export type SpinnerSize = "sm" | "md" | "lg";
+
+export interface SpinnerProps {
+  size?: SpinnerSize;
+  label?: string;
+  className?: string;
+}
+
+export function Spinner({
+  size = "md",
+  label = "読み込み中",
+  className = "",
+}: SpinnerProps) {
+  return (
+    <span
+      className={`ui-spinner ui-spinner--${size} ${className}`.trim()}
+      role="status"
+      aria-label={label}
+    />
+  );
+}
+
+export interface LoadingStateProps {
+  message?: string;
+  inline?: boolean;
+}
+
+export function LoadingState({
+  message = "読み込み中...",
+  inline = false,
+}: LoadingStateProps) {
+  return (
+    <div
+      className={`ui-loading-state ${inline ? "ui-loading-state--inline" : ""}`.trim()}
+      role="status"
+    >
+      <Spinner size={inline ? "sm" : "md"} label={message} />
+      <span>{message}</span>
+    </div>
+  );
+}
+
+==================== FILE: src/components/ui/Toast.tsx ====================
+// File: src/components/ui/Toast.tsx
+import { CloseIcon } from "./Icons";
+import "./Toast.css";
+
+export type ToastTone = "default" | "success" | "danger";
+
+export interface ToastItem {
+  id: string;
+  message: string;
+  tone: ToastTone;
+}
+
+export interface ToastViewportProps {
+  toasts: ToastItem[];
+  onDismiss: (id: string) => void;
+}
+
+export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
+  if (toasts.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="ui-toast-stack" role="region" aria-live="polite" aria-label="通知">
+      {toasts.map((toast) => (
+        <div
+          key={toast.id}
+          className={`ui-toast ui-toast--${toast.tone}`}
+          role="status"
+        >
+          <span>{toast.message}</span>
+          <button
+            type="button"
+            className="ui-toast__close"
+            onClick={() => onDismiss(toast.id)}
+            aria-label="通知を閉じる"
+          >
+            <CloseIcon size={14} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+==================== FILE: src/pages/SignupPage.tsx ====================
+// File: src/pages/SignupPage.tsx
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+import { useAuth } from "../contexts/AuthContext";
+import { useUiActions } from "../contexts/UiActionContext";
+import { isApiClientError } from "../lib/apiClient";
+import "./AuthPages.css";
+
+export function SignupPage() {
+  const { user, isLoading, signup } = useAuth();
+  const { showToast } = useUiActions();
+  const navigate = useNavigate();
+
+  const [displayName, setDisplayName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (!isLoading && user) {
+    return <Navigate to="/mypage" replace />;
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage(null);
+
+    if (!displayName.trim() || !email.trim() || !password) {
+      setErrorMessage("表示名・メールアドレス・パスワードを入力してください。");
+      return;
+    }
+
+    if (password.length < 8) {
+      setErrorMessage("パスワードは8文字以上で入力してください。");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await signup({
+        displayName: displayName.trim(),
+        email: email.trim(),
+        password,
+        inviteCode: inviteCode.trim() || undefined,
+      });
+      showToast("アカウントを作成しました。", "success");
+      navigate("/mypage", { replace: true });
+    } catch (err) {
+      setErrorMessage(
+        isApiClientError(err)
+          ? err.message
+          : "新規登録に失敗しました。入力内容を確認してください。",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <section className="auth-page">
+      <div className="auth-card">
+        <h1 className="auth-card__title">新規登録</h1>
+        <p className="auth-card__subtitle">
+          Hermes のアカウントを作成します。
+        </p>
+
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          {errorMessage ? (
+            <div className="auth-alert" role="alert">
+              {errorMessage}
+            </div>
+          ) : null}
+
+          <Input
+            label="表示名"
+            type="text"
+            name="displayName"
+            autoComplete="nickname"
+            value={displayName}
+            onChange={(event) => setDisplayName(event.target.value)}
+            placeholder="例: 田中 太郎"
+            required
+          />
+
+          <Input
+            label="メールアドレス"
+            type="email"
+            name="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
+            required
+          />
+
+          <Input
+            label="パスワード"
+            type="password"
+            name="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            hint="8文字以上で設定してください。"
+            required
+          />
+
+          <Input
+            label="招待コード"
+            optionalLabel="任意"
+            type="text"
+            name="inviteCode"
+            value={inviteCode}
+            onChange={(event) => setInviteCode(event.target.value)}
+            placeholder="お持ちの場合のみ入力"
+          />
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            fullWidth
+            isLoading={isSubmitting}
+          >
+            アカウントを作成
+          </Button>
+        </form>
+
+        <div className="auth-card__footer">
+          すでにアカウントをお持ちの方は
+          <Link to="/login" className="auth-card__link">
+            ログイン
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+==================== FILE: src/pages/AuthPages.css ====================
+/* File: src/pages/AuthPages.css */
+.auth-page {
+  max-width: 420px;
+  margin: var(--space-8) auto;
+}
+
+.auth-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+  background-color: var(--bg);
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-card__title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.auth-card__subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-6);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.auth-alert {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--danger-border);
+  background-color: var(--danger-surface);
+  color: var(--semantic-danger);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.auth-card__footer {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.auth-card__link {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-left: var(--space-1);
+}

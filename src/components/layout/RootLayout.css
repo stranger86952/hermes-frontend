@@ -28,21 +28,15 @@
 }
 
 .app-logo {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--text-primary);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  flex-shrink: 0;
 }
 
-.app-logo__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background-color: var(--accent);
-  flex-shrink: 0;
+.app-logo__img {
+  height: 26px;
+  width: auto;
+  display: block;
 }
 
 .omni-bar {
@@ -117,15 +111,26 @@
   height: 32px;
   border-radius: var(--radius-pill);
   border: none;
-  background-color: var(--ink);
-  color: var(--text-on-solid);
+  background-color: var(--surface-subtle);
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .omni-bar__submit:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.omni-bar:focus-within .omni-bar__submit {
+  background-color: var(--ink);
+  color: var(--text-on-solid);
+}
+
+.omni-bar:focus-within .omni-bar__submit:hover {
   background-color: var(--ink-hover);
 }
 

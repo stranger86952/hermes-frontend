@@ -703,3 +703,97 @@ export interface UpdateAgentTaskRequest {
   intervalMinutes?: number;
   isActive?: boolean;
 }
+
+/* Phase 6: イベント・ポイント・友達招待・購入プレビュー */
+
+export interface EventParsedConditions {
+  pointMultiplier?: number | null;
+  minItemPrice?: number | null;
+  categoryId?: number | null;
+  [key: string]: unknown;
+}
+
+export interface Event {
+  id: string;
+  title: string;
+  eventType: string;
+  description: string | null;
+  discountRate: number | null;
+  bonusPoints: number | null;
+  pointMultiplier?: number | null;
+  conditions?: Record<string, unknown> | null;
+  parsedConditions?: EventParsedConditions | null;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  isCurrentlyActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface EventListResponse {
+  items: Event[];
+  nextCursor?: string | null;
+}
+
+export interface WalletTransaction {
+  id: string;
+  userId?: string;
+  currencyType: "points" | "balance" | string;
+  amountDelta: number;
+  reason: string;
+  reasonLabel?: string | null;
+  orderId: string | null;
+  eventId: string | null;
+  eventTitle?: string | null;
+  createdAt: string;
+}
+
+export interface WalletTransactionListResponse {
+  items: WalletTransaction[];
+  nextCursor: string | null;
+}
+
+export interface PointsSummaryResponse {
+  points: number;
+  balance: number;
+  rewardRatePercent: number;
+  activePointMultiplier: number;
+  items: WalletTransaction[];
+  nextCursor: string | null;
+}
+
+export interface ReferralItem {
+  id: string;
+  inviteeId?: string;
+  inviteeDisplayName: string;
+  rewardGranted: boolean;
+  rewardPoints: number;
+  createdAt: string;
+}
+
+export interface ReferralSummaryResponse {
+  inviteCode: string;
+  inviterRewardPoints: number;
+  inviteeRewardPoints: number;
+  invitedCount: number;
+  totalEarnedPoints: number;
+  referrals: ReferralItem[];
+}
+
+export interface OrderPreviewRequest {
+  itemId: string;
+  pointsToUse?: number;
+  negotiationThreadId?: string;
+  eventId?: string;
+}
+
+export interface OrderPreviewResponse {
+  itemPrice: number;
+  discountAmount: number;
+  pointsUsed: number;
+  totalPaidAmount: number;
+  estimatedRewardPoints?: number;
+  appliedEvent?: Event | null;
+  appliedEventId?: string | null;
+}

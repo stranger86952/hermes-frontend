@@ -49,6 +49,8 @@ export function formatSaleStatusLabel(saleStatus: SaleStatus): string {
       return "取引中";
     case "sold":
       return "売り切れ";
+    default:
+      return saleStatus || "販売中";
   }
 }
 
@@ -64,6 +66,8 @@ export function formatShippingStatusLabel(status: ShippingStatus): string {
       return "取引完了";
     case "cancelled":
       return "キャンセル済み";
+    default:
+      return status || "-";
   }
 }
 
@@ -73,11 +77,14 @@ export function formatPaymentMethodLabel(method: PaymentMethod): string {
       return "仮想残高";
     case "mock_card":
       return "モックカード";
+    default:
+      return method || "-";
   }
 }
 
 export function formatPrice(amount: number): string {
-  return `¥${Math.round(amount).toLocaleString("ja-JP")}`;
+  const safe = typeof amount === "number" && Number.isFinite(amount) ? amount : 0;
+  return `¥${Math.round(safe).toLocaleString("ja-JP")}`;
 }
 
 export function getEffectivePrice(item: {
@@ -92,12 +99,12 @@ export function getEffectivePrice(item: {
   const endsOk = !item.saleEndsAt || new Date(item.saleEndsAt).getTime() >= now;
 
   const isOnSale =
-    item.salePrice !== null &&
+    typeof item.salePrice === "number" &&
     item.salePrice < item.basePrice &&
     startsOk &&
     endsOk;
 
-  if (isOnSale && item.salePrice !== null) {
+  if (isOnSale && typeof item.salePrice === "number") {
     const percent = Math.round(
       ((item.basePrice - item.salePrice) / item.basePrice) * 100,
     );

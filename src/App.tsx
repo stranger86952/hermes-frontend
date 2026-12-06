@@ -9,6 +9,8 @@ import { UiActionProvider } from "./contexts/UiActionContext";
 import { AgentsPage } from "./pages/AgentsPage";
 import { AiSettingsPage } from "./pages/AiSettingsPage";
 import { CheckoutPage } from "./pages/CheckoutPage";
+import { EventDetailPage } from "./pages/EventDetailPage";
+import { EventsPage } from "./pages/EventsPage";
 import { HomePage } from "./pages/HomePage";
 import { ItemDetailPage } from "./pages/ItemDetailPage";
 import { ItemFormPage } from "./pages/ItemFormPage";
@@ -18,6 +20,7 @@ import { NegotiationsPage } from "./pages/NegotiationsPage";
 import { OrderDetailPage } from "./pages/OrderDetailPage";
 import { OrdersPage } from "./pages/OrdersPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { PointsPage } from "./pages/PointsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SignupPage } from "./pages/SignupPage";
 import { StaticInfoPage } from "./pages/StaticInfoPage";
@@ -34,6 +37,16 @@ export function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/items" element={<HomePage />} />
                 <Route path="/items/:itemId" element={<ItemDetailPage />} />
+                <Route path="/events" element={<EventsPage />} />
+                <Route path="/events/:eventId" element={<EventDetailPage />} />
+                <Route
+                  path="/points"
+                  element={
+                    <RequireAuth>
+                      <PointsPage />
+                    </RequireAuth>
+                  }
+                />
                 <Route
                   path="/sell"
                   element={

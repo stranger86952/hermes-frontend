@@ -103,7 +103,9 @@ export function WishlistsPage() {
         </section>
       ) : (
         <section className="wishlists-grid" aria-label="保存済み商品">
-          {entries.map((entry) => (
+          {entries
+            .filter((entry) => Boolean(entry.item))
+            .map((entry) => (
             <div key={entry.id} className="wishlist-entry">
               <ItemCard item={entry.item} />
               <div className="wishlist-entry__footer">

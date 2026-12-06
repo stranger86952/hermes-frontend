@@ -76,18 +76,22 @@ export function formatAgentActionModeLabel(mode: AgentActionMode): string {
 }
 
 export function formatAgentIntervalLabel(minutes: number): string {
-  if (minutes < 60) {
-    return `${minutes}分ごと`;
+  const safeMinutes =
+    typeof minutes === "number" && Number.isFinite(minutes) && minutes > 0
+      ? Math.round(minutes)
+      : 60;
+  if (safeMinutes < 60) {
+    return `${safeMinutes}分ごと`;
   }
-  if (minutes % 60 === 0) {
-    const hours = minutes / 60;
+  if (safeMinutes % 60 === 0) {
+    const hours = safeMinutes / 60;
     return `${hours}時間ごと`;
   }
-  return `${minutes}分ごと`;
+  return `${safeMinutes}分ごと`;
 }
 
 export function formatAgentLogStatusLabel(status: string): string {
-  switch (status.toLowerCase()) {
+  switch ((status ?? "").toLowerCase()) {
     case "success":
     case "completed":
     case "ok":

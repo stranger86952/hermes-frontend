@@ -1,5 +1,6 @@
 // File: src/components/layout/AppFooter.tsx
 import { Link } from "react-router-dom";
+import hermesLogo from "../../assets/hermes-logo.svg";
 import "./AppFooter.css";
 
 export function AppFooter() {
@@ -8,9 +9,8 @@ export function AppFooter() {
       <div className="app-footer__inner">
         <div className="app-footer__grid">
           <div className="app-footer__brand">
-            <Link to="/" className="app-footer__logo">
-              <span className="app-footer__logo-dot" aria-hidden="true" />
-              <span>Hermes</span>
+            <Link to="/" className="app-footer__logo" aria-label="Hermes ホーム">
+              <img src={hermesLogo} alt="Hermes" className="app-footer__logo-img" />
             </Link>
             <p className="app-footer__tagline">
               写真と対話から、サイズ感や条件に合う一品が見つかるフリママーケット。
@@ -25,6 +25,12 @@ export function AppFooter() {
               </Link>
               <Link to="/sell" className="app-footer__link">
                 出品する
+              </Link>
+              <Link to="/events" className="app-footer__link">
+                イベント・キャンペーン
+              </Link>
+              <Link to="/points" className="app-footer__link">
+                ポイント・友達招待
               </Link>
               <Link to="/negotiations" className="app-footer__link">
                 交渉・メッセージ

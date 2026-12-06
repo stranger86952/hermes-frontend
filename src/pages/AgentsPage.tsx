@@ -490,7 +490,7 @@ export function AgentsPage() {
               <span>
                 自動購入：
                 {aiSettings.allowAutoPurchase
-                  ? aiSettings.maxAutoPurchasePrice !== null
+                  ? typeof aiSettings.maxAutoPurchasePrice === "number"
                     ? `許可（上限 ${formatPrice(aiSettings.maxAutoPurchasePrice)}）`
                     : "許可"
                   : "OFF"}
@@ -604,7 +604,7 @@ export function AgentsPage() {
                     </span>
                   ) : null}
                   {normalizeActionMode(task.actionMode) === "negotiate" &&
-                  task.targetNegotiationPrice !== null ? (
+                  typeof task.targetNegotiationPrice === "number" ? (
                     <span className="agent-chip">
                       希望交渉額：{formatPrice(task.targetNegotiationPrice)}
                     </span>
@@ -709,7 +709,7 @@ export function AgentsPage() {
                         const actions = Array.isArray(log.actionsTaken)
                           ? log.actionsTaken
                           : [];
-                        const statusLower = log.status.toLowerCase();
+                        const statusLower = (log.status ?? "").toLowerCase();
                         const statusClass =
                           statusLower === "error" || statusLower === "failed"
                             ? "agent-log-status agent-log-status--error"

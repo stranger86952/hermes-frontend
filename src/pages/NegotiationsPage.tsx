@@ -173,7 +173,10 @@ export function NegotiationsPage() {
                   ...t,
                   status: res.thread.status,
                   agreedPrice: res.thread.agreedPrice,
-                  item: { ...t.item, saleStatus: res.thread.item.saleStatus },
+                  item: {
+                    ...t.item,
+                    saleStatus: res.thread?.item?.saleStatus ?? t.item.saleStatus,
+                  },
                 }
               : t,
           ),
@@ -351,7 +354,7 @@ export function NegotiationsPage() {
     activeThread &&
       isBuyerInActive &&
       activeThread.status === "agreed" &&
-      activeThread.agreedPrice !== null &&
+      typeof activeThread.agreedPrice === "number" &&
       activeThread.item.saleStatus === "on_sale",
   );
   const canSendMessage = Boolean(
@@ -450,7 +453,7 @@ export function NegotiationsPage() {
                     {thread.item.title}
                   </div>
                   <div className="neg-thread-row__preview tabular-nums">
-                    {thread.agreedPrice !== null
+                    {typeof thread.agreedPrice === "number"
                       ? `合意価格 ${formatPrice(thread.agreedPrice)}`
                       : thread.latestMessage?.body || "メッセージはありません"}
                   </div>
@@ -523,7 +526,7 @@ export function NegotiationsPage() {
               </span>
             </header>
 
-            {canCheckoutAtAgreedPrice && activeThread.agreedPrice !== null ? (
+            {canCheckoutAtAgreedPrice && typeof activeThread.agreedPrice === "number" ? (
               <div className="neg-agreed-banner">
                 <span className="tabular-nums">
                   合意価格{" "}
@@ -550,7 +553,7 @@ export function NegotiationsPage() {
                   const isMine = Boolean(user && msg.senderId === user.id);
                   const canRespondOffer = Boolean(
                     !isMine &&
-                      msg.proposedPrice !== null &&
+                      typeof msg.proposedPrice === "number" &&
                       msg.offerStatus === "pending" &&
                       activeThread.status === "open" &&
                       activeThread.item.saleStatus === "on_sale",
@@ -577,7 +580,7 @@ export function NegotiationsPage() {
                         <div className="neg-msg__bubble">{msg.body}</div>
                       ) : null}
 
-                      {msg.proposedPrice !== null ? (
+                      {typeof msg.proposedPrice === "number" ? (
                         <div className="neg-offer-card">
                           <div className="neg-offer-card__top">
                             <div>

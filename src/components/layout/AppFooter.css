@@ -102,3 +102,8 @@
     gap: var(--space-6);
   }
 }
+.app-footer__logo-img {
+  height: 22px;
+  width: auto;
+  display: block;
+}

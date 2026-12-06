@@ -228,8 +228,13 @@ export function ItemDetailPage() {
       const res = isLiked
         ? await unlikeItem(item.id)
         : await likeItem(item.id);
-      setIsLiked(res.isLiked);
-      setLikeCount(res.likeCount);
+      const nextLiked = typeof res?.isLiked === "boolean" ? res.isLiked : !isLiked;
+      setIsLiked(nextLiked);
+      setLikeCount(
+        typeof res?.likeCount === "number"
+          ? res.likeCount
+          : Math.max(0, likeCount + (nextLiked ? 1 : -1)),
+      );
     } catch (err) {
       showToast(
         isApiClientError(err) ? err.message : "いいねの更新に失敗しました。",

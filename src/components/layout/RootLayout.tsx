@@ -28,6 +28,7 @@ import { LoadingState } from "../ui/Spinner";
 import { ToastViewport } from "../ui/Toast";
 import { AppFooter } from "./AppFooter";
 import { AssistantSheet } from "./AssistantSheet";
+import hermesLogo from "../../assets/hermes-logo.svg";
 import "./RootLayout.css";
 
 function getInitial(displayName: string, email: string): string {
@@ -223,8 +224,7 @@ export function RootLayout() {
       <header className="app-header">
         <div className="app-header__inner">
           <Link to="/" className="app-logo" aria-label="Hermes ホーム">
-            <span className="app-logo__dot" aria-hidden="true" />
-            <span>Hermes</span>
+            <img src={hermesLogo} alt="Hermes" className="app-logo__img" />
           </Link>
 
           <form
@@ -430,6 +430,20 @@ export function RootLayout() {
                         role="menuitem"
                       >
                         マイページ
+                      </Link>
+                      <Link
+                        to="/points"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        ポイント・友達招待
+                      </Link>
+                      <Link
+                        to="/events"
+                        className="header-dropdown__item"
+                        role="menuitem"
+                      >
+                        イベント・キャンペーン
                       </Link>
                       <Link
                         to="/items?sellerId=me"
