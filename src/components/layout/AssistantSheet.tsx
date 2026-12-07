@@ -1,5 +1,6 @@
 // File: src/components/layout/AssistantSheet.tsx
 import { useEffect, useRef, useState } from "react";
+import { useStagedStatus } from "../../hooks/useStagedStatus";
 import type { ChangeEvent, FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
@@ -52,6 +53,18 @@ export function AssistantSheet() {
   const [attachedImageUrls, setAttachedImageUrls] = useState<string[]>([]);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSessionsOpen, setIsSessionsOpen] = useState(false);
+  const sendingStatus = useStagedStatus(
+    isAssistantSending,
+    [
+      "関連する商品を検索しながら考えています...",
+      "候補を比べて回答をまとめています...",
+    ],
+    10000,
+  );
+  // 応答後にフロント側で実行される UI アクションの実フェーズ
+  const isExecutingActions = assistantMessages.some((msg) =>
+    msg.actionCards?.some((card) => card.status === "executing"),
+  );
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -400,7 +413,19 @@ export function AssistantSheet() {
         {isAssistantSending ? (
           <div className="assistant-typing">
             <Spinner size="sm" label="応答を作成中" />
-            <span>考えています...</span>
+            <span>{sendingStatus.stage}</span>
+            {sendingStatus.elapsedSec >= 10 ? (
+              <span className="tabular-nums">
+                （{sendingStatus.elapsedSec}秒経過・少し時間がかかっています）
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!isAssistantSending && isExecutingActions ? (
+          <div className="assistant-typing">
+            <Spinner size="sm" label="操作を実行中" />
+            <span>提案した操作を実行しています...</span>
           </div>
         ) : null}
       </div>

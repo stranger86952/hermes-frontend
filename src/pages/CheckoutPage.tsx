@@ -61,6 +61,7 @@ export function CheckoutPage() {
   });
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitPhase, setSubmitPhase] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -282,12 +283,14 @@ export function CheckoutPage() {
         address.trim() !== (user.privateProfile.address ?? "");
 
       if (addressChanged) {
+        setSubmitPhase("配送先情報を保存しています...");
         await apiClient.patch<unknown>("/me/profile", {
           postalCode: postalCode.trim(),
           address: address.trim(),
         });
       }
 
+      setSubmitPhase("注文を確定しています（在庫・割引・ポイントを計算中）...");
       const order = await createOrder({
         itemId: item.id,
         paymentMethod,
@@ -303,6 +306,7 @@ export function CheckoutPage() {
           : {}),
       });
 
+      setSubmitPhase("残高とポイントを更新しています...");
       await refreshMe();
       showToast("購入を確定しました。", "success");
       navigate(`/orders/${order.id}`, { replace: true });
@@ -312,6 +316,7 @@ export function CheckoutPage() {
       );
     } finally {
       setIsSubmitting(false);
+      setSubmitPhase(null);
     }
   };
 
@@ -593,6 +598,11 @@ export function CheckoutPage() {
             >
               購入を確定する
             </Button>
+            {isSubmitting && submitPhase ? (
+              <p className="checkout-phase" role="status">
+                {submitPhase}
+              </p>
+            ) : null}
           </aside>
         </form>
       )}

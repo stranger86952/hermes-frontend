@@ -114,7 +114,7 @@ export interface ItemImage {
   displayOrder: number;
   widthPx: number | null;
   heightPx: number | null;
-  objectBbox?: Record<string, unknown> | null;
+  objectBbox?: ObjectBBox | null;
 }
 
 export interface ItemImageInput {
@@ -122,6 +122,20 @@ export interface ItemImageInput {
   displayOrder: number;
   widthPx?: number | null;
   heightPx?: number | null;
+  objectBbox?: ObjectBBox | null;
+}
+
+/** 画像内の商品本体の範囲 (0-1000 正規化座標、左上が原点) */
+export interface ObjectBBox {
+  xMin: number;
+  yMin: number;
+  xMax: number;
+  yMax: number;
+}
+
+/** サイズ推定が返した、画像ごとの商品本体の範囲 */
+export interface EstimateObjectBBox extends ObjectBBox {
+  imageIndex: number;
 }
 
 export interface ItemSummary {
@@ -515,6 +529,7 @@ export interface EstimateSizeResponse {
   suggestedCategoryId?: number | null;
   suggestedBasePrice?: number | null;
   reasoning?: string | null;
+  objectBboxes?: EstimateObjectBBox[] | null;
 }
 
 export type UiActionExecutionMode = "auto" | "confirm";

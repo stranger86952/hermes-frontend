@@ -5,8 +5,8 @@ import {
   COMPARE_OBJECT_OPTIONS,
   resolveCompareReferenceObject,
 } from "../../lib/phase4Api";
-import type { CompareReferenceObject } from "../../types/api";
-import { CloseIcon, ImageIcon } from "../ui/Icons";
+import type { CompareReferenceObject, ObjectBBox } from "../../types/api";
+import { CloseIcon } from "../ui/Icons";
 import "./SizeCompareModal.css";
 
 export interface SizeCompareTarget {
@@ -16,6 +16,7 @@ export interface SizeCompareTarget {
   widthMm: number | null;
   depthMm: number | null;
   heightMm: number | null;
+  objectBbox?: ObjectBBox | null;
   referenceObject?: CompareReferenceObject | string | null;
 }
 
@@ -31,11 +32,13 @@ function ReferenceObjectSvg({
   widthPx,
   heightPx,
   overlay,
+  rotated = false,
 }: {
   preset: CompareReferenceObject;
   widthPx: number;
   heightPx: number;
   overlay: boolean;
+  rotated?: boolean;
 }) {
   const safeW = Math.max(widthPx, 18);
   const safeH = Math.max(heightPx, 18);
@@ -45,6 +48,75 @@ function ReferenceObjectSvg({
   const strokeClass = overlay
     ? "size-compare-ref-stroke--dashed"
     : "size-compare-ref-stroke";
+
+  if (preset === "ruler_15cm" && rotated) {
+    const ticks: Array<{ x: number; major: boolean; cmLabel?: number }> = [];
+    for (let mm = 0; mm <= 150; mm += 5) {
+      const x = (mm / 150) * safeW;
+      const major = mm % 10 === 0;
+      ticks.push({
+        x,
+        major,
+        cmLabel: major && mm % 50 === 0 ? mm / 10 : undefined,
+      });
+    }
+
+    return (
+      <svg
+        width={safeW}
+        height={safeH}
+        viewBox={`0 0 ${safeW} ${safeH}`}
+        className={`size-compare-ref-svg ${
+          overlay
+            ? "size-compare-ref-svg--overlay"
+            : "size-compare-ref-svg--solid"
+        }`}
+        aria-label="15cm定規の実寸シルエット（横向き）"
+      >
+        <rect
+          x={0.75}
+          y={0.75}
+          width={Math.max(safeW - 1.5, 1)}
+          height={Math.max(safeH - 1.5, 1)}
+          rx={2}
+          className={fillClass}
+        />
+        <rect
+          x={0.75}
+          y={0.75}
+          width={Math.max(safeW - 1.5, 1)}
+          height={Math.max(safeH - 1.5, 1)}
+          rx={2}
+          className={strokeClass}
+        />
+        {ticks.map((tick, index) => (
+          <g key={index}>
+            <line
+              x1={tick.x}
+              y1={1}
+              x2={tick.x}
+              y2={
+                tick.major
+                  ? Math.min(safeH * 0.48, 12)
+                  : Math.min(safeH * 0.28, 7)
+              }
+              className="size-compare-ref-tick"
+            />
+            {tick.cmLabel !== undefined && safeH >= 22 ? (
+              <text
+                x={Math.min(Math.max(tick.x, 9), safeW - 9)}
+                y={safeH - 3}
+                textAnchor="middle"
+                className="size-compare-ref-text"
+              >
+                {tick.cmLabel}
+              </text>
+            ) : null}
+          </g>
+        ))}
+      </svg>
+    );
+  }
 
   if (preset === "ruler_15cm") {
     const ticks: Array<{ y: number; major: boolean; cmLabel?: number }> = [];
@@ -390,20 +462,75 @@ export function SizeCompareModal({
     return null;
   }
 
-  const itemWidthMm =
-    target.widthMm && target.widthMm > 0
-      ? target.widthMm
-      : target.depthMm && target.depthMm > 0
-        ? target.depthMm
-        : null;
-  const itemHeightMm =
-    target.heightMm && target.heightMm > 0
-      ? target.heightMm
-      : target.depthMm && target.depthMm > 0 && target.widthMm
-        ? target.depthMm
-        : null;
+  // N1: サイズは「画像」ではなく「写っている商品」の寸法で比べる。
+  // 描く面は 正面 (幅×高さ) / 上面 (幅×奥行) / 側面 (奥行×高さ) のうち
+  // 最大面積の面にする。平たい物は上面、背の高い物は正面が選ばれる。
+  type CompareFace = {
+    name: string;
+    hLabel: string;
+    vLabel: string;
+    hMm: number;
+    vMm: number;
+  };
+  const dimW = target.widthMm && target.widthMm > 0 ? target.widthMm : null;
+  const dimD = target.depthMm && target.depthMm > 0 ? target.depthMm : null;
+  const dimH = target.heightMm && target.heightMm > 0 ? target.heightMm : null;
+  const faceCandidates: CompareFace[] = [];
+  if (dimW && dimH) {
+    faceCandidates.push({
+      name: "正面",
+      hLabel: "幅",
+      vLabel: "高さ",
+      hMm: dimW,
+      vMm: dimH,
+    });
+  }
+  if (dimW && dimD) {
+    faceCandidates.push({
+      name: "上面",
+      hLabel: "幅",
+      vLabel: "奥行",
+      hMm: dimW,
+      vMm: dimD,
+    });
+  }
+  if (dimD && dimH) {
+    faceCandidates.push({
+      name: "側面",
+      hLabel: "奥行",
+      vLabel: "高さ",
+      hMm: dimD,
+      vMm: dimH,
+    });
+  }
+  const face =
+    faceCandidates.length > 0
+      ? faceCandidates.reduce((a, b) =>
+          b.hMm * b.vMm > a.hMm * a.vMm ? b : a,
+        )
+      : null;
 
-  const hasValidDimensions = Boolean(itemWidthMm && itemHeightMm);
+  const itemWidthMm = face ? face.hMm : null;
+  const itemHeightMm = face ? face.vMm : null;
+
+  const hasValidDimensions = Boolean(face);
+
+  // N3: シート状の比較対象 (用紙・ファイル・定規・カード) は商品の面の
+  // 向きに合わせて回転して描く。スマホとペットボトルは物体として
+  // 向きが決まっているので回転しない。
+  const ROTATABLE_PRESETS: CompareReferenceObject[] = [
+    "a4_paper",
+    "clear_file",
+    "ruler_15cm",
+    "credit_card",
+  ];
+  const refRotated = Boolean(
+    face &&
+      ROTATABLE_PRESETS.includes(selectedPreset) &&
+      face.hMm >= face.vMm !== refSpec.widthMm >= refSpec.heightMm,
+  );
+  const refDrawWidthMm = refRotated ? refSpec.heightMm : refSpec.widthMm;
+  const refDrawHeightMm = refRotated ? refSpec.widthMm : refSpec.heightMm;
 
   const sideMaxW = 540;
   const sideMaxH = 240;
@@ -417,19 +544,21 @@ export function SizeCompareModal({
 
   if (hasValidDimensions && itemWidthMm && itemHeightMm) {
     const scale = Math.min(
-      (sideMaxW - sideGap) / (itemWidthMm + refSpec.widthMm),
-      sideMaxH / Math.max(itemHeightMm, refSpec.heightMm),
+      (sideMaxW - sideGap) / (itemWidthMm + refDrawWidthMm),
+      sideMaxH / Math.max(itemHeightMm, refDrawHeightMm),
     );
     itemW = Math.max(itemWidthMm * scale, 24);
     itemH = Math.max(itemHeightMm * scale, 24);
-    refW = Math.max(refSpec.widthMm * scale, 18);
-    refH = Math.max(refSpec.heightMm * scale, 18);
+    refW = Math.max(refDrawWidthMm * scale, 18);
+    refH = Math.max(refDrawHeightMm * scale, 18);
   }
 
   const widthRatio =
-    hasValidDimensions && itemWidthMm ? itemWidthMm / refSpec.widthMm : null;
+    hasValidDimensions && itemWidthMm ? itemWidthMm / refDrawWidthMm : null;
   const heightRatio =
-    hasValidDimensions && itemHeightMm ? itemHeightMm / refSpec.heightMm : null;
+    hasValidDimensions && itemHeightMm
+      ? itemHeightMm / refDrawHeightMm
+      : null;
   const areaRatio =
     widthRatio !== null && heightRatio !== null
       ? widthRatio * heightRatio
@@ -504,7 +633,7 @@ export function SizeCompareModal({
           {!hasValidDimensions || !itemWidthMm || !itemHeightMm ? (
             <div className="size-compare-stage">
               <p className="size-compare-empty">
-                この商品には幅・高さの寸法が登録されていないため、実寸比較を表示できません。
+                この商品には寸法が2つ以上登録されていないため、実寸比較を表示できません。
               </p>
             </div>
           ) : (
@@ -524,25 +653,34 @@ export function SizeCompareModal({
                       className="size-compare-item-box"
                       style={{ width: `${itemW}px`, height: `${itemH}px` }}
                     >
-                      {target.imageUrl ? (
-                        <img
-                          src={target.imageUrl}
-                          alt={target.title ?? "対象商品"}
-                          draggable={false}
-                        />
-                      ) : (
-                        <div className="size-compare-item-placeholder">
-                          <ImageIcon size={18} />
-                          <span>商品</span>
-                        </div>
-                      )}
+                      <span className="size-compare-item-face-label">
+                        {face ? face.name : "商品"}
+                      </span>
                     </div>
                     <figcaption className="size-compare-caption">
-                      <span className="size-compare-caption__name">
-                        対象商品
+                      <span className="size-compare-caption__name size-compare-caption__row">
+                        {target.imageUrl ? (
+                          <img
+                            className="size-compare-thumb"
+                            src={target.imageUrl}
+                            alt=""
+                            draggable={false}
+                            style={
+                              target.objectBbox
+                                ? {
+                                    // サムネイルの中心を、写真全体ではなく
+                                    // 商品本体の範囲の中心に寄せる
+                                    objectPosition: `${(target.objectBbox.xMin + target.objectBbox.xMax) / 20}% ${(target.objectBbox.yMin + target.objectBbox.yMax) / 20}%`,
+                                  }
+                                : undefined
+                            }
+                          />
+                        ) : null}
+                        対象商品{face ? `（${face.name}）` : ""}
                       </span>
                       <span className="size-compare-caption__dim tabular-nums">
-                        {itemWidthMm} × {itemHeightMm} mm
+                        {face ? face.hLabel : "幅"} {itemWidthMm} ×{" "}
+                        {face ? face.vLabel : "高さ"} {itemHeightMm} mm
                       </span>
                     </figcaption>
                   </figure>
@@ -561,13 +699,14 @@ export function SizeCompareModal({
                       widthPx={refW}
                       heightPx={refH}
                       overlay={false}
+                      rotated={refRotated}
                     />
                     <figcaption className="size-compare-caption">
                       <span className="size-compare-caption__name">
                         {refSpec.label}
                       </span>
                       <span className="size-compare-caption__dim tabular-nums">
-                        {refSpec.widthMm} × {refSpec.heightMm} mm
+                        {refDrawWidthMm} × {refDrawHeightMm} mm
                       </span>
                     </figcaption>
                   </figure>
@@ -578,8 +717,9 @@ export function SizeCompareModal({
                     実寸比率 1:1（ドラッグで移動できます。重ねて大きさを比べられます）
                   </span>
                   <span>
-                    比較対象: {refSpec.label}（{refSpec.widthMm} ×{" "}
-                    {refSpec.heightMm} mm）
+                    比較対象: {refSpec.label}（{refDrawWidthMm} ×{" "}
+                    {refDrawHeightMm} mm）
+                    {refRotated ? "・商品の面の向きに合わせて回転" : ""}
                   </span>
                   <button
                     type="button"
@@ -608,7 +748,8 @@ export function SizeCompareModal({
                     縦横比（対 {refSpec.shortLabel}）
                   </div>
                   <div className="size-compare-stat__value tabular-nums">
-                    幅 {widthRatio?.toFixed(2)}倍 / 高さ{" "}
+                    {face ? face.hLabel : "幅"} {widthRatio?.toFixed(2)}
+                    倍 / {face ? face.vLabel : "高さ"}{" "}
                     {heightRatio?.toFixed(2)}倍
                   </div>
                 </div>

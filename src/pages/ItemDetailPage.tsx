@@ -606,6 +606,7 @@ export function ItemDetailPage() {
       itemId: item.id,
       title: item.title,
       imageUrl: activeImage?.imageUrl ?? item.thumbnailUrl,
+      objectBbox: activeImage?.objectBbox ?? null,
       widthMm: item.widthMm ?? null,
       depthMm: item.depthMm ?? null,
       heightMm: item.heightMm ?? null,

@@ -1,6 +1,6 @@
 // File: src/pages/ItemFormPage.tsx
 import { useEffect, useMemo, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import type { CSSProperties, ChangeEvent, FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import {
@@ -17,6 +17,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useListingDraft } from "../contexts/ListingDraftContext";
 import { useUiActions } from "../contexts/UiActionContext";
 import { apiClient, isApiClientError } from "../lib/apiClient";
+import { useStagedStatus } from "../hooks/useStagedStatus";
 import { ITEM_CONDITION_OPTIONS } from "../lib/formatters";
 import { compressImageForUpload } from "../lib/imageCompressor";
 import {
@@ -30,6 +31,7 @@ import type {
   Category,
   CreateItemRequest,
   ItemVisibility,
+  ObjectBBox,
 } from "../types/api";
 import "./ItemFormPage.css";
 import "./ItemFormPageAi.css";
@@ -41,8 +43,44 @@ interface UploadedImageDraft {
   imageUrl: string;
   widthPx: number | null;
   heightPx: number | null;
+  objectBbox?: ObjectBBox | null;
   // その場でアップロードした画像は元ファイルを保持し、トリミング編集に使う
   file?: File;
+}
+
+// AI推定範囲 (0-1000) を画像タイル上の絶対配置スタイルへ変換する。
+// タイルは aspect-ratio 4/5 + object-fit: cover で表示されるため、
+// まず画像の可視範囲 (cover で切り取られる分) を求めてから対応付ける。
+function bboxOverlayStyle(img: UploadedImageDraft): CSSProperties {
+  const bb = img.objectBbox;
+  if (!bb) {
+    return { display: "none" };
+  }
+  let visX = 0;
+  let visY = 0;
+  let visW = 1;
+  let visH = 1;
+  if (img.widthPx && img.heightPx) {
+    const imgAspect = img.widthPx / img.heightPx;
+    const frameAspect = 4 / 5;
+    if (imgAspect > frameAspect) {
+      visW = frameAspect / imgAspect;
+      visX = (1 - visW) / 2;
+    } else if (imgAspect < frameAspect) {
+      visH = imgAspect / frameAspect;
+      visY = (1 - visH) / 2;
+    }
+  }
+  const toX = (v: number) => ((v / 1000 - visX) / visW) * 100;
+  const toY = (v: number) => ((v / 1000 - visY) / visH) * 100;
+  const left = toX(bb.xMin);
+  const top = toY(bb.yMin);
+  return {
+    left: `${left}%`,
+    top: `${top}%`,
+    width: `${toX(bb.xMax) - left}%`,
+    height: `${toY(bb.yMax) - top}%`,
+  };
 }
 
 interface ItemFormState {
@@ -101,7 +139,16 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
   const [isLoadingPage, setIsLoadingPage] = useState(mode === "edit");
   const [forbiddenMessage, setForbiddenMessage] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
   const [isEstimatingSize, setIsEstimatingSize] = useState(false);
+  const estimateStatus = useStagedStatus(isEstimatingSize, [
+    "写真を読み取っています...",
+    "寸法と重量を推定しています...",
+    "結果をフォームへ入力しています...",
+  ]);
   const [sizeReasoning, setSizeReasoning] = useState<string | null>(null);
   const [draftAppliedNotice, setDraftAppliedNotice] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -174,6 +221,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
             imageUrl: img.imageUrl,
             widthPx: img.widthPx,
             heightPx: img.heightPx,
+            objectBbox: img.objectBbox ?? null,
           })),
         );
       } catch (err) {
@@ -291,6 +339,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
 
     setErrorMessage(null);
     setIsUploading(true);
+    setUploadProgress({ done: 0, total: files.length });
     try {
       const uploadedList: UploadedImageDraft[] = [];
       for (const file of files) {
@@ -303,6 +352,10 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
           heightPx: uploaded.heightPx,
           file: compressed,
         });
+        setUploadProgress({
+          done: uploadedList.length,
+          total: files.length,
+        });
       }
       setImages((prev) => [...prev, ...uploadedList]);
     } catch (err) {
@@ -313,6 +366,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
       );
     } finally {
       setIsUploading(false);
+      setUploadProgress(null);
     }
   };
 
@@ -374,6 +428,30 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
       }));
 
       setSizeReasoning(res.reasoning ?? null);
+      // 推定が返した商品本体の範囲を、対応する画像に紐付けて保持する。
+      // 以後の出品・更新で object_bbox として保存され、推定範囲の
+      // 表示に使われる。imageIndex は送信した画像の並び順に対応する。
+      if (res.objectBboxes && res.objectBboxes.length > 0) {
+        const byIndex = new Map(
+          res.objectBboxes.map((bb) => [bb.imageIndex, bb] as const),
+        );
+        setImages((prev) =>
+          prev.map((img, idx) => {
+            const bb = byIndex.get(idx);
+            return bb
+              ? {
+                  ...img,
+                  objectBbox: {
+                    xMin: bb.xMin,
+                    yMin: bb.yMin,
+                    xMax: bb.xMax,
+                    yMax: bb.yMax,
+                  },
+                }
+              : img;
+          }),
+        );
+      }
       showToast("写真からサイズ情報を推定して反映しました。", "success");
     } catch (err) {
       showFormError(
@@ -418,6 +496,8 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
                 imageUrl: uploaded.imageUrl,
                 widthPx: uploaded.widthPx,
                 heightPx: uploaded.heightPx,
+                // 切り抜きで画像が変わると範囲の座標が対応しなくなるため破棄する
+                objectBbox: null,
                 file,
               }
             : img,
@@ -488,6 +568,7 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
         displayOrder: idx,
         widthPx: img.widthPx,
         heightPx: img.heightPx,
+        objectBbox: img.objectBbox ?? null,
       })),
     };
 
@@ -623,6 +704,15 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
             </label>
           </div>
 
+          {uploadProgress ? (
+            <p className="item-upload-progress" role="status">
+              画像をアップロードしています（
+              <span className="tabular-nums">
+                {uploadProgress.done}/{uploadProgress.total}
+              </span>{" "}
+              枚完了）
+            </p>
+          ) : null}
           {fieldErrors.images ? (
             <span className="ui-field__error" role="alert">
               {fieldErrors.images}
@@ -639,6 +729,17 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
                     title="クリックして切り抜き"
                   >
                     <img src={img.imageUrl} alt={`商品画像 ${index + 1}`} />
+                    {img.objectBbox ? (
+                      <span
+                        className="item-image-tile__bbox"
+                        style={bboxOverlayStyle(img)}
+                        aria-hidden="true"
+                      >
+                        <span className="item-image-tile__bbox-label">
+                          AI推定範囲
+                        </span>
+                      </span>
+                    ) : null}
                     {index === 0 ? (
                       <span className="item-image-tile__badge">表紙</span>
                     ) : null}
@@ -904,6 +1005,14 @@ export function ItemFormPage({ mode }: ItemFormPageProps) {
             />
           </div>
 
+          {isEstimatingSize ? (
+            <p className="item-form-ai-status" role="status">
+              {estimateStatus.stage}
+              {estimateStatus.elapsedSec >= 10
+                ? `（${estimateStatus.elapsedSec}秒経過）`
+                : ""}
+            </p>
+          ) : null}
           {sizeReasoning ? (
             <p className="item-form-ai-reasoning" role="status">
               推定の根拠: {sizeReasoning}
