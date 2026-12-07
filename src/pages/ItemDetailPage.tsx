@@ -995,6 +995,9 @@ export function ItemDetailPage() {
                 {dimensionParts.length > 0
                   ? `${dimensionParts.join(" × ")} mm`
                   : "未設定"}
+                {item.sizeSource === "ai_estimated" ? (
+                  <span className="item-size-source-badge">AI推定</span>
+                ) : null}
               </dd>
 
               <dt>重量</dt>

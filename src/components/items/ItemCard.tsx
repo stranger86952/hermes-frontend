@@ -9,7 +9,7 @@ import {
   getPrimaryThumbnailUrl,
 } from "../../lib/formatters";
 import type { ItemSummary } from "../../types/api";
-import { ImageIcon } from "../ui/Icons";
+import { BookmarkIcon, HeartIcon, ImageIcon, RulerIcon } from "../ui/Icons";
 import "./ItemCard.css";
 
 export interface ItemCardProps {
@@ -71,11 +71,34 @@ export function ItemCard({ item }: ItemCardProps) {
             {overlayTag.label}
           </span>
         ) : null}
+
+        {item.isLiked || item.isWishlisted ? (
+          <span className="item-card__marks" aria-hidden="true">
+            {item.isLiked ? (
+              <span className="item-card__mark item-card__mark--liked">
+                <HeartIcon size={12} filled />
+              </span>
+            ) : null}
+            {item.isWishlisted ? (
+              <span className="item-card__mark item-card__mark--saved">
+                <BookmarkIcon size={12} filled />
+              </span>
+            ) : null}
+          </span>
+        ) : null}
       </div>
 
       <div className="item-card__meta">
         <div className="item-card__title">{item.title}</div>
         <div className="item-card__sub tabular-nums">{subLine}</div>
+        {item.sizeSource === "ai_estimated" ? (
+          <div>
+            <span className="item-card__ai-badge">
+              <RulerIcon size={11} />
+              AIサイズ推定済み
+            </span>
+          </div>
+        ) : null}
         <div className="item-card__price tabular-nums">
           {formatPrice(currentPrice)}
           {isOnSale ? (

@@ -157,7 +157,10 @@ export interface ItemSummary {
   heightMm?: number | null;
   weightG?: number | null;
   sizeLabel?: string | null;
+  sizeSource?: string | null;
   likeCount?: number;
+  isLiked?: boolean;
+  isWishlisted?: boolean;
   thumbnailUrl: string | null;
   images?: ItemImage[];
   createdAt?: string;
