@@ -647,3 +647,48 @@
 .header-dropdown__profile-link:hover {
   background-color: var(--surface-hover);
 }
+
+/* スマホ (640px 以下): ヘッダーを2段組みにする。
+   1段目 = ロゴ + アクション、2段目 = 検索バー (フル幅)。
+   横一列のままだと未ログイン時のログイン/新規登録に幅を取られ、
+   検索バーが潰れて中身がはみ出すため。 */
+@media (max-width: 640px) {
+  .app-header__inner {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "logo actions"
+      "search search";
+    row-gap: var(--space-2);
+    min-height: 0;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .app-logo {
+    grid-area: logo;
+  }
+
+  .app-logo__img {
+    height: 22px;
+  }
+
+  .omni-bar {
+    grid-area: search;
+    height: 40px;
+  }
+
+  .app-header__actions {
+    grid-area: actions;
+    justify-self: end;
+  }
+
+  .app-signup-link,
+  .app-sell-link {
+    height: 32px;
+    padding: 0 var(--space-3);
+    font-size: 12px;
+  }
+
+  .app-nav__link {
+    font-size: 13px;
+  }
+}

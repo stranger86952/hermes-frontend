@@ -345,6 +345,18 @@
   .size-compare-stage {
     padding: var(--space-4) var(--space-3);
     min-height: 280px;
+    /* キャンバスの配置計算は最大 540px 幅前提なので、スマホでは
+       潰さず横スクロールで全体を見られるようにする */
+    overflow-x: auto;
+  }
+
+  .size-compare-canvas {
+    min-width: 540px;
+  }
+
+  .size-compare-legend {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
   }
 }
 
