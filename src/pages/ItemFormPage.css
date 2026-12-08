@@ -137,7 +137,7 @@
   left: -1.5px;
   top: -1.5px;
   background-color: var(--ink);
-  color: #fff;
+  color: var(--text-on-solid);
   font-size: 9px;
   line-height: 1;
   padding: 2px 4px;

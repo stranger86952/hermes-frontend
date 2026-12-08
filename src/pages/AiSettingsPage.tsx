@@ -11,7 +11,7 @@ import {
   fetchAiSettings,
   resolveCompareReferenceObject,
   updateAiSettings,
-} from "../lib/phase4Api";
+} from "../lib/aiApi";
 import type { CompareReferenceObject } from "../types/api";
 import "./SettingsPage.css";
 import "./AiSettingsPage.css";

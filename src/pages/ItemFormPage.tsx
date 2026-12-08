@@ -25,8 +25,8 @@ import {
   fetchCategories,
   fetchItemDetail,
   updateItem,
-} from "../lib/phase2Api";
-import { estimateItemSize } from "../lib/phase4Api";
+} from "../lib/commerceApi";
+import { estimateItemSize } from "../lib/aiApi";
 import type {
   Category,
   CreateItemRequest,

@@ -12,13 +12,13 @@ import {
 import { LoadingState } from "../components/ui/Spinner";
 import { isApiClientError } from "../lib/apiClient";
 import { formatPrice } from "../lib/formatters";
-import { fetchItems } from "../lib/phase2Api";
+import { fetchItems } from "../lib/commerceApi";
 import {
   fetchEventDetail,
   formatEventBenefitBadge,
   formatEventPeriod,
   getEffectivePointMultiplier,
-} from "../lib/phase6Api";
+} from "../lib/eventsApi";
 import type { Event, ItemSummary } from "../types/api";
 import "./EventDetailPage.css";
 

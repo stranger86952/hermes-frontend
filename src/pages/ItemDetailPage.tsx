@@ -35,7 +35,7 @@ import {
   fetchItemDetail,
   fetchPublicUser,
   updateItem,
-} from "../lib/phase2Api";
+} from "../lib/commerceApi";
 import {
   addWishlist,
   createItemComment,
@@ -44,8 +44,8 @@ import {
   removeWishlist,
   startOrGetNegotiation,
   unlikeItem,
-} from "../lib/phase3Api";
-import { clearItemSale, setItemSale } from "../lib/phase7Api";
+} from "../lib/socialApi";
+import { clearItemSale, setItemSale } from "../lib/supportApi";
 import type {
   Category,
   ItemComment,

@@ -16,10 +16,10 @@ import {
   getEffectivePrice,
   getPrimaryThumbnailUrl,
 } from "../lib/formatters";
-import { createOrder, fetchItemDetail } from "../lib/phase2Api";
+import { createOrder, fetchItemDetail } from "../lib/commerceApi";
 import { useZipcodeAutofill } from "../lib/zipcode";
-import { fetchNegotiationMessages } from "../lib/phase3Api";
-import { previewOrder } from "../lib/phase6Api";
+import { fetchNegotiationMessages } from "../lib/socialApi";
+import { previewOrder } from "../lib/eventsApi";
 import type {
   ItemDetail,
   NegotiationThreadDetail,
@@ -295,10 +295,9 @@ export function CheckoutPage() {
         itemId: item.id,
         paymentMethod,
         pointsToUse: parsedPoints,
-        shippingAddressSnapshot: {
+        shippingAddress: {
           postalCode: postalCode.trim(),
           address: address.trim(),
-          recipientName: user.displayName,
         },
         ...(hasAgreedPrice ? { negotiationThreadId: agreedThread.id } : {}),
         ...(preview?.appliedEventId

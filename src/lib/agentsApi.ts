@@ -1,4 +1,4 @@
-// File: src/lib/phase5Api.ts
+// File: src/lib/agentsApi.ts
 import { apiClient } from "./apiClient";
 import type {
   AgentActionMode,

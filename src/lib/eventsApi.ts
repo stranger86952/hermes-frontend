@@ -1,4 +1,4 @@
-// File: src/lib/phase6Api.ts
+// File: src/lib/eventsApi.ts
 import { apiClient } from "./apiClient";
 import type {
   Event,

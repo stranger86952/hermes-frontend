@@ -1,4 +1,4 @@
-// File: src/lib/phase7Api.ts
+// File: src/lib/supportApi.ts
 import { apiClient } from "./apiClient";
 import type {
   CreateSupportMessagePayload,

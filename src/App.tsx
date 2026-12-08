@@ -19,7 +19,7 @@ import { MyPage } from "./pages/MyPage";
 import { NegotiationsPage } from "./pages/NegotiationsPage";
 import { OrderDetailPage } from "./pages/OrderDetailPage";
 import { OrdersPage } from "./pages/OrdersPage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { PointsPage } from "./pages/PointsPage";
 import { SellerProfilePage } from "./pages/SellerProfilePage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -169,9 +169,8 @@ export function App() {
                 <Route
                   path="*"
                   element={
-                    <PlaceholderPage
+                    <NotFoundPage
                       title="ページが見つかりません"
-                      phaseLabel="404"
                       description="指定されたURLに対応するページは存在しません。"
                     />
                   }
@@ -184,5 +183,3 @@ export function App() {
     </BrowserRouter>
   );
 }
-
-export default App;

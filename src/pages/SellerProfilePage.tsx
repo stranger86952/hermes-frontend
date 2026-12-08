@@ -5,7 +5,7 @@ import { ItemCard } from "../components/items/ItemCard";
 import { ArrowLeftIcon, StarIcon } from "../components/ui/Icons";
 import { LoadingState } from "../components/ui/Spinner";
 import { isApiClientError } from "../lib/apiClient";
-import { fetchItems, fetchPublicUser } from "../lib/phase2Api";
+import { fetchItems, fetchPublicUser } from "../lib/commerceApi";
 import type { ItemSummary, PublicUser } from "../types/api";
 import "./SellerProfilePage.css";
 

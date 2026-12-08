@@ -10,7 +10,7 @@ import {
   formatPrice,
   formatShippingStatusLabel,
 } from "../lib/formatters";
-import { fetchOrders } from "../lib/phase2Api";
+import { fetchOrders } from "../lib/commerceApi";
 import type { OrderSummary } from "../types/api";
 import "./OrdersPage.css";
 import "./OrderAgentBadge.css";

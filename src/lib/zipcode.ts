@@ -5,7 +5,7 @@ import { useRef } from "react";
  * 郵便番号入力を数字のみに制限し、123-4567 形式に整形する。
  * ひらがな等の文字は入力時点で取り除かれる。
  */
-export function normalizeZipcodeInput(value: string): string {
+function normalizeZipcodeInput(value: string): string {
   const digits = value.replace(/[^0-9]/g, "").slice(0, 7);
   if (digits.length <= 3) {
     return digits;
@@ -17,7 +17,7 @@ export function normalizeZipcodeInput(value: string): string {
  * zipcloud (郵便番号検索API) で住所文字列を取得する。失敗時は null。
  * https://zipcloud.ibsnet.co.jp/api/search?zipcode=1000001
  */
-export async function lookupAddressByZipcode(
+async function lookupAddressByZipcode(
   zipcode: string,
 ): Promise<string | null> {
   const digits = zipcode.replace(/[^0-9]/g, "");

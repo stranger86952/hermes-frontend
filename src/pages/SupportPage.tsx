@@ -18,7 +18,7 @@ import {
   createSupportTicketMessage,
   fetchSupportTicketDetail,
   fetchSupportTickets,
-} from "../lib/phase7Api";
+} from "../lib/supportApi";
 import type {
   SupportTicketCategory,
   SupportTicketDetail,

@@ -4,7 +4,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   COMPARE_OBJECT_OPTIONS,
   resolveCompareReferenceObject,
-} from "../../lib/phase4Api";
+} from "../../lib/aiApi";
 import type { CompareReferenceObject, ObjectBBox } from "../../types/api";
 import { CloseIcon } from "../ui/Icons";
 import "./SizeCompareModal.css";

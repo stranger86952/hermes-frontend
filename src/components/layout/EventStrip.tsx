@@ -1,7 +1,7 @@
 // File: src/components/layout/EventStrip.tsx
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchEvents } from "../../lib/phase6Api";
+import { fetchEvents } from "../../lib/eventsApi";
 import type { Event } from "../../types/api";
 import "./EventStrip.css";
 

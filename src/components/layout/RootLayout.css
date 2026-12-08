@@ -517,13 +517,6 @@
   color: var(--text-primary);
 }
 
-.page-loading {
-  padding: var(--space-12) 0;
-  text-align: center;
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-
 @media (max-width: 1024px) {
   .app-header__inner {
     grid-template-columns: auto 1fr auto;

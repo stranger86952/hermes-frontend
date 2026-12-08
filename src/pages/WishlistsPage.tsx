@@ -11,7 +11,7 @@ import {
   fetchWishlists,
   removeWishlist,
   unlikeItem,
-} from "../lib/phase3Api";
+} from "../lib/socialApi";
 import type { ItemSummary, WishlistItem } from "../types/api";
 import "./WishlistsPage.css";
 

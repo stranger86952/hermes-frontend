@@ -1,4 +1,4 @@
-// File: src/lib/phase3Api.ts
+// File: src/lib/socialApi.ts
 import { apiClient } from "./apiClient";
 import type {
   AddWishlistRequest,

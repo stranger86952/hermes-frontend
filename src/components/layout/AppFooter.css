@@ -37,13 +37,6 @@
   width: fit-content;
 }
 
-.app-footer__logo-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-pill);
-  background-color: var(--accent);
-}
-
 .app-footer__tagline {
   font-size: 13px;
   line-height: 1.6;

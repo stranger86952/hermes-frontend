@@ -6,7 +6,7 @@ import { ItemCard } from "../components/items/ItemCard";
 import { Button } from "../components/ui/Button";
 import { LoadingState } from "../components/ui/Spinner";
 import { isApiClientError } from "../lib/apiClient";
-import { fetchCategories, fetchItems } from "../lib/phase2Api";
+import { fetchCategories, fetchItems } from "../lib/commerceApi";
 import type { Category, ItemSummary } from "../types/api";
 import "./HomePage.css";
 

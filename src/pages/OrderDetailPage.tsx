@@ -27,7 +27,7 @@ import {
   fetchItemDetail,
   fetchOrderDetail,
   updateOrderStatus,
-} from "../lib/phase2Api";
+} from "../lib/commerceApi";
 import type { ItemDetail, OrderDetail } from "../types/api";
 import "./OrderDetailPage.css";
 import "./OrderAgentBadge.css";

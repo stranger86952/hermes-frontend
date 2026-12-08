@@ -14,7 +14,7 @@ import {
   fetchEvents,
   formatEventBenefitBadge,
   formatEventPeriod,
-} from "../lib/phase6Api";
+} from "../lib/eventsApi";
 import type { Event } from "../types/api";
 import "./EventsPage.css";
 

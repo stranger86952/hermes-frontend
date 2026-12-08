@@ -15,7 +15,7 @@ import { LoadingState } from "../components/ui/Spinner";
 import { useAuth } from "../contexts/AuthContext";
 import { useUiActions } from "../contexts/UiActionContext";
 import { isApiClientError } from "../lib/apiClient";
-import { fetchItems } from "../lib/phase2Api";
+import { fetchItems } from "../lib/commerceApi";
 import type { ItemSummary } from "../types/api";
 import "./MyPage.css";
 

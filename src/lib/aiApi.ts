@@ -1,4 +1,4 @@
-// File: src/lib/phase4Api.ts
+// File: src/lib/aiApi.ts
 import { apiClient } from "./apiClient";
 import type {
   AiChatRequest,
@@ -65,7 +65,7 @@ export const COMPARE_OBJECT_OPTIONS: Array<{
   },
 ];
 
-export function isCompareReferenceObject(
+function isCompareReferenceObject(
   value: string | null | undefined,
 ): value is CompareReferenceObject {
   return COMPARE_OBJECT_OPTIONS.some((opt) => opt.value === value);

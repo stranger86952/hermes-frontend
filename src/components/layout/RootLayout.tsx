@@ -13,7 +13,7 @@ import { useUiActions } from "../../contexts/UiActionContext";
 import { useUnreadNotifications } from "../../hooks/useUnreadNotifications";
 import { isApiClientError } from "../../lib/apiClient";
 import { formatDateTime } from "../../lib/formatters";
-import { fetchNotifications, markNotificationRead } from "../../lib/phase3Api";
+import { fetchNotifications, markNotificationRead } from "../../lib/socialApi";
 import type { NotificationItem } from "../../types/api";
 import { SizeCompareModal } from "../items/SizeCompareModal";
 import {

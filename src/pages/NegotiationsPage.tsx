@@ -22,7 +22,7 @@ import {
   fetchNegotiationThreads,
   respondNegotiationOffer,
   sendNegotiationMessage,
-} from "../lib/phase3Api";
+} from "../lib/socialApi";
 import type {
   NegotiationMessage,
   NegotiationThreadDetail,

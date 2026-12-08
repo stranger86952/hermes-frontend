@@ -1,4 +1,4 @@
-// File: src/lib/phase2Api.ts
+// File: src/lib/commerceApi.ts
 import { apiClient } from "./apiClient";
 import type {
   Category,

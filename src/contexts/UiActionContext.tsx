@@ -16,7 +16,7 @@ import { apiClient, isApiClientError } from "../lib/apiClient";
 import {
   sendNegotiationMessage,
   startOrGetNegotiation,
-} from "../lib/phase3Api";
+} from "../lib/socialApi";
 import {
   extractMessageUiActions,
   fetchAiSessionMessages,
@@ -24,7 +24,7 @@ import {
   fetchAiSettings,
   resolveCompareReferenceObject,
   sendAiChat,
-} from "../lib/phase4Api";
+} from "../lib/aiApi";
 import type {
   AiChatRequest,
   AiSession,

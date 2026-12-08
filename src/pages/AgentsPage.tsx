@@ -18,8 +18,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { useUiActions } from "../contexts/UiActionContext";
 import { isApiClientError } from "../lib/apiClient";
 import { formatDateTime, formatPrice } from "../lib/formatters";
-import { fetchCategories } from "../lib/phase2Api";
-import { fetchAiSettings } from "../lib/phase4Api";
+import { fetchCategories } from "../lib/commerceApi";
+import { fetchAiSettings } from "../lib/aiApi";
 import {
   AGENT_ACTION_MODE_OPTIONS,
   AGENT_INTERVAL_OPTIONS,
@@ -34,7 +34,7 @@ import {
   normalizeActionMode,
   runAgentTask,
   updateAgentTask,
-} from "../lib/phase5Api";
+} from "../lib/agentsApi";
 import type {
   AgentActionMode,
   AgentExecutionLog,

@@ -1,7 +1,7 @@
 // File: src/hooks/useUnreadNotifications.ts
 import { useCallback, useEffect, useState } from "react";
 import { isApiClientError } from "../lib/apiClient";
-import { fetchNotifications } from "../lib/phase3Api";
+import { fetchNotifications } from "../lib/socialApi";
 import type { NotificationItem } from "../types/api";
 
 const POLL_INTERVAL_MS = 20_000;

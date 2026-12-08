@@ -101,11 +101,10 @@ export interface UploadImageResponse {
   heightPx: number;
 }
 
-/* Phase 2: 商品・取引・評価 */
+/* 商品・取引・評価 */
 
 export type ItemVisibility = "draft" | "public" | "private" | "deleted";
 export type SaleStatus = "on_sale" | "reserved" | "sold";
-export type ItemCondition = "new" | "like_new" | "good" | "fair" | "poor";
 
 export interface ItemImage {
   id: string;
@@ -246,7 +245,7 @@ export interface CreateOrderRequest {
   itemId: string;
   paymentMethod: PaymentMethod;
   pointsToUse: number;
-  shippingAddressSnapshot?: ShippingAddressSnapshot;
+  shippingAddress?: { postalCode: string; address: string };
   negotiationThreadId?: string;
   eventId?: string;
 }
@@ -302,7 +301,7 @@ export interface CreateReviewRequest {
   comment?: string;
 }
 
-/* Phase 3: 公開コメント・いいね・ウィッシュリスト・二者間交渉・通知 */
+/* 公開コメント・いいね・ウィッシュリスト・二者間交渉・通知 */
 
 export interface LikeResponse {
   itemId: string;
@@ -471,7 +470,7 @@ export interface MarkNotificationReadResponse {
   unreadCount: number;
 }
 
-/* Phase 4: AI単一窓口・サイズ推定・サイズ比較・AI設定 */
+/* AI単一窓口・サイズ推定・サイズ比較・AI設定 */
 
 export type CompareReferenceObject =
   | "a4_paper"
@@ -644,7 +643,7 @@ export interface AiChatResponse {
   uiActions: UiAction[];
 }
 
-/* Phase 5: 自律エージェントタスク・実行履歴 */
+/* 自律エージェントタスク・実行履歴 */
 
 export type AgentActionMode =
   | "notify"
@@ -728,7 +727,7 @@ export interface UpdateAgentTaskRequest {
   isActive?: boolean;
 }
 
-/* Phase 6: イベント・ポイント・友達招待・購入プレビュー */
+/* イベント・ポイント・友達招待・購入プレビュー */
 
 export interface EventParsedConditions {
   pointMultiplier?: number | null;
@@ -826,7 +825,7 @@ export interface OrderPreviewResponse {
   saleEndsAt?: string | null;
 }
 
-/* Phase 7: 出品者セール・運営問い合わせ */
+/* 出品者セール・運営問い合わせ */
 
 export interface SetItemSalePayload {
   salePrice?: number;

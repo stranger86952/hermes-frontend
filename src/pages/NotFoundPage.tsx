@@ -1,21 +1,16 @@
-// File: src/pages/PlaceholderPage.tsx
+// File: src/pages/NotFoundPage.tsx
 import { Link } from "react-router-dom";
-import "./PlaceholderPage.css";
+import "./NotFoundPage.css";
 
-interface PlaceholderPageProps {
+interface NotFoundPageProps {
   title: string;
-  phaseLabel: string;
   description: string;
 }
 
-export function PlaceholderPage({
-  title,
-  phaseLabel,
-  description,
-}: PlaceholderPageProps) {
+export function NotFoundPage({ title, description }: NotFoundPageProps) {
   return (
     <section className="placeholder-page">
-      <div className="placeholder-page__eyebrow">{phaseLabel}</div>
+      <div className="placeholder-page__eyebrow">404</div>
       <h1 className="placeholder-page__title">{title}</h1>
       <p className="placeholder-page__desc">{description}</p>
       <Link to="/" className="placeholder-page__back">

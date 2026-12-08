@@ -19,7 +19,7 @@ import {
   fetchPointsSummary,
   fetchReferrals,
   fetchWalletTransactions,
-} from "../lib/phase6Api";
+} from "../lib/eventsApi";
 import type {
   PointsSummaryResponse,
   ReferralSummaryResponse,

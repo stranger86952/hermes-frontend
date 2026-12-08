@@ -51,7 +51,7 @@
   border: none;
   border-radius: var(--radius-pill);
   background: none;
-  color: #fff;
+  color: var(--text-on-solid);
   font-size: 16px;
   cursor: pointer;
 }
@@ -74,7 +74,7 @@
   min-width: 44px;
   text-align: center;
   font-size: 12.5px;
-  color: #fff;
+  color: var(--text-on-solid);
 }
 
 .lightbox__nav {
@@ -90,7 +90,7 @@
   border-radius: var(--radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.22);
   background-color: rgba(20, 20, 24, 0.72);
-  color: #fff;
+  color: var(--text-on-solid);
   cursor: pointer;
 }
 
@@ -116,6 +116,6 @@
   border-radius: var(--radius-pill);
   background-color: rgba(20, 20, 24, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #fff;
+  color: var(--text-on-solid);
   font-size: 12.5px;
 }
