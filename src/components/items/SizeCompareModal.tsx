@@ -587,13 +587,32 @@ export function SizeCompareModal({
         aria-labelledby={titleId}
       >
         <div className="size-compare-head">
-          <div>
-            <h2 id={titleId} className="size-compare-head__title">
-              実寸サイズ比較
-            </h2>
-            {target.title ? (
-              <p className="size-compare-head__sub">{target.title}</p>
+          <div className="size-compare-head__title-row">
+            {target.imageUrl ? (
+              <img
+                className="size-compare-head-thumb"
+                src={target.imageUrl}
+                alt=""
+                draggable={false}
+                style={
+                  target.objectBbox
+                    ? {
+                        // サムネイルの中心を、写真全体ではなく
+                        // 商品本体の範囲の中心に寄せる
+                        objectPosition: `${(target.objectBbox.xMin + target.objectBbox.xMax) / 20}% ${(target.objectBbox.yMin + target.objectBbox.yMax) / 20}%`,
+                      }
+                    : undefined
+                }
+              />
             ) : null}
+            <div>
+              <h2 id={titleId} className="size-compare-head__title">
+                実寸サイズ比較
+              </h2>
+              {target.title ? (
+                <p className="size-compare-head__sub">{target.title}</p>
+              ) : null}
+            </div>
           </div>
           <button
             type="button"
@@ -654,28 +673,11 @@ export function SizeCompareModal({
                       style={{ width: `${itemW}px`, height: `${itemH}px` }}
                     >
                       <span className="size-compare-item-face-label">
-                        {face ? face.name : "商品"}
+                        {face ? `商品の${face.name}の大きさ` : "商品"}
                       </span>
                     </div>
                     <figcaption className="size-compare-caption">
-                      <span className="size-compare-caption__name size-compare-caption__row">
-                        {target.imageUrl ? (
-                          <img
-                            className="size-compare-thumb"
-                            src={target.imageUrl}
-                            alt=""
-                            draggable={false}
-                            style={
-                              target.objectBbox
-                                ? {
-                                    // サムネイルの中心を、写真全体ではなく
-                                    // 商品本体の範囲の中心に寄せる
-                                    objectPosition: `${(target.objectBbox.xMin + target.objectBbox.xMax) / 20}% ${(target.objectBbox.yMin + target.objectBbox.yMax) / 20}%`,
-                                  }
-                                : undefined
-                            }
-                          />
-                        ) : null}
+                      <span className="size-compare-caption__name">
                         対象商品{face ? `（${face.name}）` : ""}
                       </span>
                       <span className="size-compare-caption__dim tabular-nums">
