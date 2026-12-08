@@ -83,12 +83,12 @@ export function ItemCard({ item }: ItemCardProps) {
           <span className="item-card__marks" aria-hidden="true">
             {item.isLiked ? (
               <span className="item-card__mark item-card__mark--liked">
-                <HeartIcon size={12} filled />
+                <HeartIcon size={17} filled />
               </span>
             ) : null}
             {item.isWishlisted ? (
               <span className="item-card__mark item-card__mark--saved">
-                <BookmarkIcon size={12} filled />
+                <BookmarkIcon size={17} filled />
               </span>
             ) : null}
           </span>
