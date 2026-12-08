@@ -72,6 +72,13 @@ export function ItemCard({ item }: ItemCardProps) {
           </span>
         ) : null}
 
+        {item.sizeSource === "ai_estimated" ? (
+          <span className="item-card__ai-tag">
+            <RulerIcon size={11} />
+            AIサイズ推定済み
+          </span>
+        ) : null}
+
         {item.isLiked || item.isWishlisted ? (
           <span className="item-card__marks" aria-hidden="true">
             {item.isLiked ? (
@@ -91,14 +98,6 @@ export function ItemCard({ item }: ItemCardProps) {
       <div className="item-card__meta">
         <div className="item-card__title">{item.title}</div>
         <div className="item-card__sub tabular-nums">{subLine}</div>
-        {item.sizeSource === "ai_estimated" ? (
-          <div>
-            <span className="item-card__ai-badge">
-              <RulerIcon size={11} />
-              AIサイズ推定済み
-            </span>
-          </div>
-        ) : null}
         <div className="item-card__price tabular-nums">
           {formatPrice(currentPrice)}
           {isOnSale ? (

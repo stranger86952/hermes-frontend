@@ -2,8 +2,10 @@
 import { apiClient } from "./apiClient";
 import type {
   AddWishlistRequest,
+  ItemSummary,
   CreateCommentRequest,
   ItemComment,
+  LikeListResponse,
   LikeResponse,
   ListResponse,
   MarkNotificationReadResponse,
@@ -49,6 +51,20 @@ export async function likeItem(itemId: string): Promise<LikeResponse> {
 
 export async function unlikeItem(itemId: string): Promise<LikeResponse> {
   return apiClient.delete<LikeResponse>(`/items/${itemId}/like`);
+}
+
+export async function fetchLikes(
+  signal?: AbortSignal,
+): Promise<ItemSummary[]> {
+  const res = await apiClient.get<LikeListResponse | ItemSummary[]>(
+    "/likes",
+    undefined,
+    signal,
+  );
+  if (Array.isArray(res)) {
+    return res;
+  }
+  return Array.isArray(res?.items) ? res.items : [];
 }
 
 export async function fetchWishlists(

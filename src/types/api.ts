@@ -310,6 +310,10 @@ export interface LikeResponse {
   isLiked: boolean;
 }
 
+export interface LikeListResponse {
+  items: ItemSummary[];
+}
+
 export interface ItemCommentUser {
   id: string;
   displayName: string;
@@ -320,6 +324,7 @@ export interface ItemComment {
   id: string;
   itemId: string;
   userId: string;
+  author?: ItemCommentUser | null;
   user?: ItemCommentUser | null;
   displayName?: string;
   body: string;

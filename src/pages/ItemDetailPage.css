@@ -350,6 +350,16 @@
   color: var(--text-primary);
 }
 
+.comment-card__author-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.comment-card__author-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .comment-card__seller-tag {
   padding: 2px 7px;
   border-radius: var(--radius-pill);

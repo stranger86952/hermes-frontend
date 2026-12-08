@@ -1094,6 +1094,7 @@ export function ItemDetailPage() {
           <div className="item-comments__list">
             {comments.map((comment) => {
               const authorName =
+                comment.author?.displayName ??
                 comment.user?.displayName ??
                 comment.displayName ??
                 (comment.userId === item.sellerId
@@ -1107,7 +1108,12 @@ export function ItemDetailPage() {
                 <article key={comment.id} className="comment-card">
                   <div className="comment-card__meta">
                     <span className="comment-card__author">
-                      <span>{authorName}</span>
+                      <Link
+                        className="comment-card__author-link"
+                        to={`/users/${comment.userId}`}
+                      >
+                        {authorName}
+                      </Link>
                       {isSellerComment ? (
                         <span className="comment-card__seller-tag">出品者</span>
                       ) : null}
