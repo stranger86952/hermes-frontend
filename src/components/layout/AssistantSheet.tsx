@@ -18,10 +18,13 @@ import {
   ArrowUpIcon,
   ClockIcon,
   CloseIcon,
+  CollapseIcon,
+  ExpandIcon,
   ImageIcon,
   MessageIcon,
   PlusIcon,
   SlidersIcon,
+  TrashIcon,
 } from "../ui/Icons";
 import { LoadingState, Spinner } from "../ui/Spinner";
 import ReactMarkdown from "react-markdown";
@@ -38,6 +41,7 @@ export function AssistantSheet() {
     isAssistantExpanded,
     setAssistantExpanded,
     deleteSession,
+    deleteAssistantMessage,
     sessions,
     activeSessionId,
     isLoadingSessions,
@@ -59,6 +63,9 @@ export function AssistantSheet() {
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(
     null,
   );
+  const [confirmingDeleteMsgId, setConfirmingDeleteMsgId] = useState<
+    string | null
+  >(null);
   const sendingStatus = useStagedStatus(
     isAssistantSending,
     [
@@ -153,12 +160,20 @@ export function AssistantSheet() {
   }
 
   return (
-    <aside
-      className={`assistant-sheet ${
-        isAssistantExpanded ? "assistant-sheet--expanded" : ""
-      } ${isSessionsOpen ? "assistant-sheet--sessions-open" : ""}`.trim()}
-      aria-label="アシスタント"
-    >
+    <>
+      {isAssistantExpanded ? (
+        <div
+          className="assistant-backdrop"
+          aria-hidden="true"
+          onClick={() => setAssistantExpanded(false)}
+        />
+      ) : null}
+      <aside
+        className={`assistant-sheet ${
+          isAssistantExpanded ? "assistant-sheet--expanded" : ""
+        } ${isSessionsOpen ? "assistant-sheet--sessions-open" : ""}`.trim()}
+        aria-label="アシスタント"
+      >
       <div className="assistant-sheet__head">
         <span className="assistant-sheet__title">
           <span className="assistant-sheet__dot" aria-hidden="true" />
@@ -205,13 +220,18 @@ export function AssistantSheet() {
           ) : null}
           <button
             type="button"
-            className="assistant-sheet__pill-btn"
+            className="assistant-sheet__icon-btn"
             onClick={() => setAssistantExpanded(!isAssistantExpanded)}
             aria-label={
               isAssistantExpanded ? "通常表示に戻す" : "全画面表示にする"
             }
+            title={isAssistantExpanded ? "通常表示に戻す" : "全画面表示にする"}
           >
-            <span>{isAssistantExpanded ? "通常表示" : "全画面"}</span>
+            {isAssistantExpanded ? (
+              <CollapseIcon size={15} />
+            ) : (
+              <ExpandIcon size={15} />
+            )}
           </button>
           <button
             type="button"
@@ -225,7 +245,12 @@ export function AssistantSheet() {
       </div>
 
       {isSessionsOpen && user ? (
-        <div className="assistant-sessions-panel" aria-label="会話履歴一覧">
+        <div
+          className={`assistant-sessions-panel ${
+            isAssistantExpanded ? "" : "assistant-sessions-panel--replace"
+          }`.trim()}
+          aria-label="会話履歴一覧"
+        >
           <div className="assistant-sessions-panel__label">過去の会話</div>
           {isLoadingSessions ? (
             <LoadingState message="履歴を読み込んでいます..." inline />
@@ -291,7 +316,8 @@ export function AssistantSheet() {
         </div>
       ) : null}
 
-      <div className="assistant-sheet__body" ref={bodyRef}>
+      {!isSessionsOpen || isAssistantExpanded ? (
+        <div className="assistant-sheet__body" ref={bodyRef}>
         {isLoadingHistory ? (
           <LoadingState message="会話を復元しています..." inline />
         ) : assistantMessages.length === 0 ? (
@@ -318,6 +344,36 @@ export function AssistantSheet() {
         ) : (
           assistantMessages.map((msg) => (
             <div key={msg.id} className="assistant-turn-group">
+              {confirmingDeleteMsgId === msg.id ? (
+                <button
+                  type="button"
+                  className="assistant-turn__delete assistant-turn__delete--confirm"
+                  onClick={() => {
+                    void (async () => {
+                      try {
+                        await deleteAssistantMessage(msg.id);
+                        setConfirmingDeleteMsgId(null);
+                      } catch {
+                        showToast(
+                          "メッセージの削除に失敗しました。",
+                          "danger",
+                        );
+                      }
+                    })();
+                  }}
+                >
+                  本当に削除
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="assistant-turn__delete"
+                  aria-label="このメッセージを削除"
+                  onClick={() => setConfirmingDeleteMsgId(msg.id)}
+                >
+                  <TrashIcon size={12} />
+                </button>
+              )}
               <div
                 className={
                   msg.role === "user"
@@ -482,10 +538,11 @@ export function AssistantSheet() {
             <Spinner size="sm" label="操作を実行中" />
             <span>提案した操作を実行しています...</span>
           </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      ) : null}
 
-      {attachedImageUrls.length > 0 ? (
+      {attachedImageUrls.length > 0 && (!isSessionsOpen || isAssistantExpanded) ? (
         <div className="assistant-attachments" aria-label="添付画像プレビュー">
           {attachedImageUrls.map((url) => (
             <div key={url} className="assistant-attachment-chip">
@@ -507,7 +564,8 @@ export function AssistantSheet() {
         </div>
       ) : null}
 
-      <form className="assistant-sheet__form" onSubmit={handleSubmit}>
+      {!isSessionsOpen || isAssistantExpanded ? (
+        <form className="assistant-sheet__form" onSubmit={handleSubmit}>
         <label
           className="assistant-sheet__attach-btn"
           title="画像を添付"
@@ -557,8 +615,10 @@ export function AssistantSheet() {
           ) : (
             <ArrowUpIcon size={14} />
           )}
-        </button>
-      </form>
-    </aside>
+          </button>
+        </form>
+      ) : null}
+      </aside>
+    </>
   );
 }

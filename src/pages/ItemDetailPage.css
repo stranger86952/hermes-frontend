@@ -504,3 +504,27 @@
 .item-gallery__main-img {
   cursor: zoom-in;
 }
+
+/* コメント削除（第18弾） */
+.comment-card__delete {
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.comment-card__delete:hover {
+  color: var(--semantic-danger);
+  background-color: var(--danger-surface);
+}
+
+.comment-card__delete--confirm {
+  color: var(--semantic-danger);
+  font-weight: 600;
+  white-space: nowrap;
+}

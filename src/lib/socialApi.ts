@@ -45,6 +45,13 @@ export async function createItemComment(
   return apiClient.post<ItemComment>(`/items/${itemId}/comments`, payload);
 }
 
+export async function deleteItemComment(
+  itemId: string,
+  commentId: string,
+): Promise<void> {
+  await apiClient.delete<void>(`/items/${itemId}/comments/${commentId}`);
+}
+
 export async function likeItem(itemId: string): Promise<LikeResponse> {
   return apiClient.post<LikeResponse>(`/items/${itemId}/like`);
 }

@@ -668,3 +668,51 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* 全画面時の幕（第18弾） */
+.assistant-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--backdrop-medium);
+  z-index: 29;
+}
+
+/* 通常表示で履歴がチャットを置き換えるモード（第18弾） */
+.assistant-sessions-panel--replace {
+  flex: 1;
+  max-height: none;
+}
+
+/* メッセージ削除（第18弾） */
+.assistant-turn-group {
+  position: relative;
+}
+
+.assistant-turn__delete {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.55;
+}
+
+.assistant-turn__delete:hover {
+  opacity: 1;
+  color: var(--semantic-danger);
+}
+
+.assistant-turn__delete--confirm {
+  color: var(--semantic-danger);
+  font-weight: 600;
+  opacity: 1;
+  white-space: nowrap;
+}

@@ -44,6 +44,7 @@ import {
   removeWishlist,
   startOrGetNegotiation,
   unlikeItem,
+  deleteItemComment,
 } from "../lib/socialApi";
 import { clearItemSale, setItemSale } from "../lib/supportApi";
 import type {
@@ -96,6 +97,9 @@ export function ItemDetailPage() {
   const [comments, setComments] = useState<ItemComment[]>([]);
   const [isLoadingComments, setIsLoadingComments] = useState(true);
   const [commentBody, setCommentBody] = useState("");
+  const [confirmingCommentId, setConfirmingCommentId] = useState<
+    string | null
+  >(null);
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
 
   const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
@@ -1121,6 +1125,45 @@ export function ItemDetailPage() {
                     <span className="comment-card__time tabular-nums">
                       {formatDateTime(comment.createdAt)}
                     </span>
+                    {user && comment.userId === user.id && !comment.isDeleted ? (
+                      confirmingCommentId === comment.id ? (
+                        <button
+                          type="button"
+                          className="comment-card__delete comment-card__delete--confirm"
+                          onClick={() => {
+                            void (async () => {
+                              try {
+                                await deleteItemComment(item.id, comment.id);
+                                setComments((prev) =>
+                                  prev.map((c) =>
+                                    c.id === comment.id
+                                      ? { ...c, isDeleted: true }
+                                      : c,
+                                  ),
+                                );
+                                setConfirmingCommentId(null);
+                              } catch {
+                                showToast(
+                                  "コメントの削除に失敗しました。",
+                                  "danger",
+                                );
+                              }
+                            })();
+                          }}
+                        >
+                          本当に削除
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="comment-card__delete"
+                          aria-label="このコメントを削除"
+                          onClick={() => setConfirmingCommentId(comment.id)}
+                        >
+                          <TrashIcon size={12} />
+                        </button>
+                      )
+                    ) : null}
                   </div>
                   <p
                     className={`comment-card__body ${

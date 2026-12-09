@@ -19,6 +19,7 @@ import {
 } from "../lib/socialApi";
 import {
   deleteAiSession,
+  deleteAiSessionMessage,
   extractMessageUiActions,
   fetchAiSessionMessages,
   fetchAiSessions,
@@ -125,6 +126,7 @@ interface UiActionContextValue {
   isAssistantExpanded: boolean;
   setAssistantExpanded: (expanded: boolean) => void;
   deleteSession: (sessionId: string) => Promise<void>;
+  deleteAssistantMessage: (messageId: string) => Promise<void>;
   sessions: AiSession[];
   activeSessionId: string | null;
   isLoadingSessions: boolean;
@@ -556,6 +558,19 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
     [activeSessionId, startNewSession],
   );
 
+  const deleteAssistantMessage = useCallback(
+    async (messageId: string) => {
+      // サーバー保存済みメッセージ（履歴から読み込んだもの）は API で消す。
+      // 送信直後のローカルメッセージはサーバー側の ID が分からないため、
+      // 画面からだけ取り除く（セッションを開き直すと再表示される）。
+      if (activeSessionId && !messageId.startsWith("msg_")) {
+        await deleteAiSessionMessage(activeSessionId, messageId);
+      }
+      setAssistantMessages((prev) => prev.filter((m) => m.id !== messageId));
+    },
+    [activeSessionId],
+  );
+
   const sendAssistantMessage = useCallback(
     async (text: string, imageUrls: string[] = []): Promise<void> => {
       const trimmed = text.trim();
@@ -831,6 +846,7 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
       isAssistantExpanded,
       setAssistantExpanded,
       deleteSession,
+      deleteAssistantMessage,
       toggleAssistant,
       sessions,
       activeSessionId,
@@ -864,6 +880,7 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
       isAssistantExpanded,
       setAssistantExpanded,
       deleteSession,
+      deleteAssistantMessage,
       toggleAssistant,
       sessions,
       activeSessionId,

@@ -139,6 +139,15 @@ export async function deleteAiSession(sessionId: string): Promise<void> {
   await apiClient.delete<void>(`/ai/sessions/${sessionId}`);
 }
 
+export async function deleteAiSessionMessage(
+  sessionId: string,
+  messageId: string,
+): Promise<void> {
+  await apiClient.delete<void>(
+    `/ai/sessions/${sessionId}/messages/${messageId}`,
+  );
+}
+
 export async function sendAiChat(
   payload: AiChatRequest,
 ): Promise<AiChatResponse> {

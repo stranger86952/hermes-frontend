@@ -93,6 +93,28 @@ export function CloseIcon(props: IconProps) {
   );
 }
 
+export function ExpandIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M9 4H4v5" />
+      <path d="M15 4h5v5" />
+      <path d="M9 20H4v-5" />
+      <path d="M15 20h5v-5" />
+    </BaseIcon>
+  );
+}
+
+export function CollapseIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M4 9h5V4" />
+      <path d="M20 9h-5V4" />
+      <path d="M4 15h5v5" />
+      <path d="M20 15h-5v5" />
+    </BaseIcon>
+  );
+}
+
 export function BellIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>
