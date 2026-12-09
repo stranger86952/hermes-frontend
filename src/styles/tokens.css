@@ -52,6 +52,11 @@
   --ink-hover: #303030;
   --border-inset: rgba(0, 0, 0, 0.05);
   --backdrop: rgba(0, 0, 0, 0.36);
+  --backdrop-medium: rgba(0, 0, 0, 0.45);
+  --backdrop-strong: rgba(12, 12, 14, 0.93);
+  --overlay-surface: rgba(20, 20, 24, 0.72);
+  --overlay-border: rgba(255, 255, 255, 0.22);
+  --overlay-hover: rgba(255, 255, 255, 0.16);
   --focus-ring: rgba(26, 26, 26, 0.16);
   --danger-surface: rgba(200, 30, 30, 0.06);
   --danger-border: rgba(200, 30, 30, 0.22);

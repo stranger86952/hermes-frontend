@@ -16,6 +16,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useUiActions } from "../contexts/UiActionContext";
 import { isApiClientError } from "../lib/apiClient";
 import { fetchItems } from "../lib/commerceApi";
+import { formatPrice } from "../lib/formatters";
 import type { ItemSummary } from "../types/api";
 import "./MyPage.css";
 
@@ -151,7 +152,7 @@ export function MyPage() {
         <div className="summary-card">
           <div className="summary-card__label">残高</div>
           <div className="summary-card__value tabular-nums">
-            ¥{user.wallet.balance.toLocaleString("ja-JP")}
+            {formatPrice(user.wallet.balance)}
           </div>
           <div className="summary-card__sub">
             <span>購入・取引に使用可能</span>

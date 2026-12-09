@@ -2,7 +2,7 @@
 import { Link } from "react-router-dom";
 import "./NotFoundPage.css";
 
-interface NotFoundPageProps {
+export interface NotFoundPageProps {
   title: string;
   description: string;
 }

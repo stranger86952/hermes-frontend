@@ -259,7 +259,7 @@
   }
 }
 
-/* Phase 7: セール終了表示・出品者セールパネル・運営通報リンク */
+/* セール終了表示・出品者セールパネル・運営通報リンク */
 .item-info__sale-period {
   margin-top: var(--space-1);
   font-size: 12px;

@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: 90;
-  background-color: rgba(12, 12, 14, 0.93);
+  background-color: var(--backdrop-strong);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -37,8 +37,8 @@
   gap: var(--space-2);
   padding: 6px 10px;
   border-radius: var(--radius-pill);
-  background-color: rgba(20, 20, 24, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: var(--overlay-surface);
+  border: 1px solid var(--overlay-border);
 }
 
 .lightbox__btn {
@@ -57,7 +57,7 @@
 }
 
 .lightbox__btn:hover:not(:disabled) {
-  background-color: rgba(255, 255, 255, 0.16);
+  background-color: var(--overlay-hover);
 }
 
 .lightbox__btn:disabled {
@@ -88,14 +88,14 @@
   width: 42px;
   height: 42px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background-color: rgba(20, 20, 24, 0.72);
+  border: 1px solid var(--overlay-border);
+  background-color: var(--overlay-surface);
   color: var(--text-on-solid);
   cursor: pointer;
 }
 
 .lightbox__nav:hover {
-  background-color: rgba(255, 255, 255, 0.16);
+  background-color: var(--overlay-hover);
 }
 
 .lightbox__nav--prev {
@@ -114,8 +114,8 @@
   z-index: 2;
   padding: 4px 12px;
   border-radius: var(--radius-pill);
-  background-color: rgba(20, 20, 24, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: var(--overlay-surface);
+  border: 1px solid var(--overlay-border);
   color: var(--text-on-solid);
   font-size: 12.5px;
 }
