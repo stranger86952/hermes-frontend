@@ -34,7 +34,7 @@
   right: var(--space-6);
   bottom: var(--space-6);
   width: min(400px, calc(100vw - var(--space-8)));
-  max-height: min(620px, calc(100vh - 104px));
+  height: min(620px, calc(100vh - 104px));
   display: flex;
   flex-direction: column;
   background-color: var(--bg);
@@ -522,7 +522,7 @@
     bottom: var(--space-4);
     left: var(--space-4);
     width: auto;
-    max-height: calc(100dvh - 96px);
+    height: calc(100dvh - 96px);
   }
 }
 
@@ -590,6 +590,7 @@
 .assistant-sheet--expanded {
   inset: var(--space-4);
   width: auto;
+  height: auto;
   max-height: none;
   display: grid;
   grid-template-rows: auto 1fr auto auto;
