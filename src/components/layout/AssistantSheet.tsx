@@ -35,6 +35,9 @@ export function AssistantSheet() {
     isAssistantOpen,
     openAssistant,
     closeAssistant,
+    isAssistantExpanded,
+    setAssistantExpanded,
+    deleteSession,
     sessions,
     activeSessionId,
     isLoadingSessions,
@@ -53,6 +56,9 @@ export function AssistantSheet() {
   const [attachedImageUrls, setAttachedImageUrls] = useState<string[]>([]);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSessionsOpen, setIsSessionsOpen] = useState(false);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(
+    null,
+  );
   const sendingStatus = useStagedStatus(
     isAssistantSending,
     [
@@ -147,7 +153,12 @@ export function AssistantSheet() {
   }
 
   return (
-    <aside className="assistant-sheet" aria-label="アシスタント">
+    <aside
+      className={`assistant-sheet ${
+        isAssistantExpanded ? "assistant-sheet--expanded" : ""
+      } ${isSessionsOpen ? "assistant-sheet--sessions-open" : ""}`.trim()}
+      aria-label="アシスタント"
+    >
       <div className="assistant-sheet__head">
         <span className="assistant-sheet__title">
           <span className="assistant-sheet__dot" aria-hidden="true" />
@@ -194,6 +205,16 @@ export function AssistantSheet() {
           ) : null}
           <button
             type="button"
+            className="assistant-sheet__pill-btn"
+            onClick={() => setAssistantExpanded(!isAssistantExpanded)}
+            aria-label={
+              isAssistantExpanded ? "通常表示に戻す" : "全画面表示にする"
+            }
+          >
+            <span>{isAssistantExpanded ? "通常表示" : "全画面"}</span>
+          </button>
+          <button
+            type="button"
             className="assistant-sheet__icon-btn"
             onClick={closeAssistant}
             aria-label="アシスタントを閉じる"
@@ -214,23 +235,57 @@ export function AssistantSheet() {
             </div>
           ) : (
             sessions.map((session) => (
-              <button
+              <div
                 key={session.id}
-                type="button"
                 className={`assistant-session-item ${
                   session.id === activeSessionId
                     ? "assistant-session-item--active"
                     : ""
                 }`.trim()}
-                onClick={() => {
-                  setIsSessionsOpen(false);
-                  void selectSession(session.id);
-                }}
               >
-                <span className="assistant-session-item__title">
-                  {session.title || "無題の会話"}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  className="assistant-session-item__main"
+                  onClick={() => {
+                    setIsSessionsOpen(false);
+                    setConfirmingDeleteId(null);
+                    void selectSession(session.id);
+                  }}
+                >
+                  <span className="assistant-session-item__title">
+                    {session.title || "無題の会話"}
+                  </span>
+                </button>
+                {confirmingDeleteId === session.id ? (
+                  <button
+                    type="button"
+                    className="assistant-session-item__delete assistant-session-item__delete--confirm"
+                    onClick={() => {
+                      void (async () => {
+                        try {
+                          await deleteSession(session.id);
+                          setConfirmingDeleteId(null);
+                        } catch {
+                          showToast("会話の削除に失敗しました。", "danger");
+                        }
+                      })();
+                    }}
+                  >
+                    本当に削除
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="assistant-session-item__delete"
+                    aria-label={`「${
+                      session.title || "無題の会話"
+                    }」を削除`}
+                    onClick={() => setConfirmingDeleteId(session.id)}
+                  >
+                    <CloseIcon size={11} />
+                  </button>
+                )}
+              </div>
             ))
           )}
         </div>

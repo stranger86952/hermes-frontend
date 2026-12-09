@@ -18,6 +18,7 @@ import {
   startOrGetNegotiation,
 } from "../lib/socialApi";
 import {
+  deleteAiSession,
   extractMessageUiActions,
   fetchAiSessionMessages,
   fetchAiSessions,
@@ -121,6 +122,9 @@ interface UiActionContextValue {
   openAssistant: () => void;
   closeAssistant: () => void;
   toggleAssistant: () => void;
+  isAssistantExpanded: boolean;
+  setAssistantExpanded: (expanded: boolean) => void;
+  deleteSession: (sessionId: string) => Promise<void>;
   sessions: AiSession[];
   activeSessionId: string | null;
   isLoadingSessions: boolean;
@@ -267,6 +271,7 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
     useState<CompareReferenceObject>("a4_paper");
 
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  const [isAssistantExpanded, setIsAssistantExpanded] = useState(false);
   const [sessions, setSessions] = useState<AiSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [isLoadingSessions, setIsLoadingSessions] = useState(false);
@@ -494,6 +499,11 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
             showToast(action.payload.message);
             break;
           }
+          case "SET_ASSISTANT_DISPLAY": {
+            setIsAssistantOpen(true);
+            setIsAssistantExpanded(action.payload.mode === "full");
+            break;
+          }
           default:
             break;
         }
@@ -534,6 +544,17 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
       writeStoredSessionId(user.id, SESSION_NEW_SENTINEL);
     }
   }, [user]);
+
+  const deleteSession = useCallback(
+    async (sessionId: string) => {
+      await deleteAiSession(sessionId);
+      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      if (sessionId === activeSessionId) {
+        startNewSession();
+      }
+    },
+    [activeSessionId, startNewSession],
+  );
 
   const sendAssistantMessage = useCallback(
     async (text: string, imageUrls: string[] = []): Promise<void> => {
@@ -778,7 +799,13 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
   );
 
   const openAssistant = useCallback(() => setIsAssistantOpen(true), []);
-  const closeAssistant = useCallback(() => setIsAssistantOpen(false), []);
+  const closeAssistant = useCallback(() => {
+    setIsAssistantOpen(false);
+    setIsAssistantExpanded(false);
+  }, []);
+  const setAssistantExpanded = useCallback((expanded: boolean) => {
+    setIsAssistantExpanded(expanded);
+  }, []);
   const toggleAssistant = useCallback(
     () => setIsAssistantOpen((prev) => !prev),
     [],
@@ -801,6 +828,9 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
       isAssistantOpen,
       openAssistant,
       closeAssistant,
+      isAssistantExpanded,
+      setAssistantExpanded,
+      deleteSession,
       toggleAssistant,
       sessions,
       activeSessionId,
@@ -831,6 +861,9 @@ export function UiActionProvider({ children }: { children: ReactNode }) {
       isAssistantOpen,
       openAssistant,
       closeAssistant,
+      isAssistantExpanded,
+      setAssistantExpanded,
+      deleteSession,
       toggleAssistant,
       sessions,
       activeSessionId,

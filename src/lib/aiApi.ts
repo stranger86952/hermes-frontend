@@ -135,6 +135,10 @@ export async function fetchAiSessionMessages(
   return Array.isArray(res?.items) ? res.items : [];
 }
 
+export async function deleteAiSession(sessionId: string): Promise<void> {
+  await apiClient.delete<void>(`/ai/sessions/${sessionId}`);
+}
+
 export async function sendAiChat(
   payload: AiChatRequest,
 ): Promise<AiChatResponse> {

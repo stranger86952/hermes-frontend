@@ -585,3 +585,86 @@
 .assistant-nav-link:hover {
   background-color: var(--surface-subtle);
 }
+
+/* 全画面表示（第17弾） */
+.assistant-sheet--expanded {
+  inset: var(--space-4);
+  width: auto;
+  max-height: none;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-columns: 1fr;
+}
+
+.assistant-sheet--expanded.assistant-sheet--sessions-open {
+  grid-template-columns: 284px 1fr;
+}
+
+.assistant-sheet--expanded .assistant-sheet__head {
+  grid-column: 1 / -1;
+}
+
+.assistant-sheet--expanded .assistant-sessions-panel {
+  grid-row: 2 / 5;
+  grid-column: 1;
+  max-height: none;
+  border-bottom: none;
+  border-right: 1px solid var(--border);
+}
+
+.assistant-sheet--expanded.assistant-sheet--sessions-open
+  .assistant-sheet__body,
+.assistant-sheet--expanded.assistant-sheet--sessions-open
+  .assistant-attachments,
+.assistant-sheet--expanded.assistant-sheet--sessions-open
+  .assistant-sheet__form {
+  grid-column: 2;
+}
+
+.assistant-sheet--expanded .assistant-sheet__body {
+  padding-inline: max(var(--space-4), calc((100% - 880px) / 2));
+}
+
+/* スレッド削除（第17弾） */
+.assistant-session-item {
+  padding: 0;
+}
+
+.assistant-session-item__main {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 4px 7px 10px;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.assistant-session-item__delete {
+  flex-shrink: 0;
+  margin-right: 6px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.assistant-session-item__delete:hover {
+  color: var(--semantic-danger);
+  background-color: var(--bg);
+}
+
+.assistant-session-item__delete--confirm {
+  color: var(--semantic-danger);
+  font-weight: 600;
+  white-space: nowrap;
+}

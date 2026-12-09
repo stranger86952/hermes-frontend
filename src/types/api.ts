@@ -622,13 +622,23 @@ export interface ShowToastUiAction {
   };
 }
 
+export interface SetAssistantDisplayUiAction {
+  type: "SET_ASSISTANT_DISPLAY";
+  executionMode: UiActionExecutionMode;
+  announcement?: string;
+  payload: {
+    mode: "full" | "panel";
+  };
+}
+
 export type UiAction =
   | NavigateUiAction
   | ShowItemCardsUiAction
   | OpenSizeCompareUiAction
   | FillListingFormUiAction
   | ConfirmActionUiAction
-  | ShowToastUiAction;
+  | ShowToastUiAction
+  | SetAssistantDisplayUiAction;
 
 export interface AiChatRequest {
   sessionId: string | null;
